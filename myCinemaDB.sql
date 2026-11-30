@@ -86,7 +86,7 @@ CREATE TABLE KHACH_HANG(
         CONSTRAINT chk_lahssv CHECK (LaHSSV IN (0, 1)),
     Email VARCHAR(100) UNIQUE,
 		CONSTRAINT cnm_email
-        CHECK (Email LIKE '_%@gmail.com')
+        CHECK (Email LIKE '_%@_%._%')
 );
 
 -- 7. Bang CA_LAM_VIEC
