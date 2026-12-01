@@ -1,156 +1,230 @@
-# Trigger tính tổng tiền hóa đơn
+# Happy Cinema — myCinemaDB
 
-## Mục đích
+Bài tập lớn 2 môn **Hệ cơ sở dữ liệu**: CSDL quản lý chuỗi rạp chiếu phim trên **MySQL 8**, kèm ứng dụng web **Flask** kết nối trực tiếp CSDL để thêm / sửa / xóa, tra cứu và thống kê suất chiếu.
 
-Mỗi hóa đơn tự chọn tối đa một chương trình hợp lệ có số tiền giảm lớn nhất; nếu bằng nhau thì chọn mã nhỏ nhất.
+- [Phân công](#phân-công)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Kiểm thử phần SQL](#kiểm-thử-phần-sql)
+- [Kiểm thử ứng dụng](#kiểm-thử-ứng-dụng)
+- [Quy trình làm việc với Git](#quy-trình-làm-việc-với-git)
+- [Lỗi thường gặp](#lỗi-thường-gặp)
+- [Tài liệu thêm](#tài-liệu-thêm)
 
-```text
-Tổng trước giảm = tổng GiaVe + tổng (SoLuong × DonGia)
-TienGiam        = ROUND(Tổng trước giảm × TyLeGiam / 100)
-TongTien        = Tổng trước giảm − TienGiam
+---
+
+## Phân công
+
+| Phần | Nội dung | Người làm | File |
+|---|---|---|---|
+| 1.1 | Tạo bảng, khóa, ràng buộc | Ánh, Nhi | `myCinemaDB.sql` |
+| 1.2 | Dữ liệu mẫu (≥ 5 dòng mỗi bảng) | Ánh, Nhi | `insert_data.sql` |
+| 2.1 | Thủ tục thêm / sửa / xóa `SUAT_CHIEU` | Vũ | `procedures_suat_chieu.sql` |
+| 2.2.1 | Trigger: suất cùng phòng cách nhau ≥ 15 phút | Ánh | `Trigger_2.2.1.sql`, `Test_trigger_2.2.1.sql` |
+| 2.2.2 | Trigger tính `TongTien`, `TienGiam`, khuyến mãi của hóa đơn | Nhi | `trigger_tong_tien.sql`, `test_trigger.sql` |
+| 2.3 | Thủ tục `sp_TimKiemSuatChieu`, `sp_ThongKeHieuQuaPhim` | Trí | `procedures_2_3.sql`, `demo_data_2_3.sql` |
+| 2.4 | Hàm `fn_TyLeSuDungPhong`, `fn_TimDayGheTrong` | Tuấn | `2.4_funtion.sql`, `demo_data_2.4.sql` |
+| 3.1 | Giao diện thêm / sửa / xóa suất chiếu | Trí | `app/routes/suat_chieu.py` |
+| 3.2 | Giao diện danh sách, tìm kiếm, sắp xếp | Vũ | `app/routes/tra_cuu.py` |
+| 3.3 | Giao diện thống kê và hàm | Tuấn | `app/routes/thong_ke.py` |
+
+---
+
+## Cấu trúc thư mục
+
+```
+MyCinemaDB/
+├── myCinemaDB.sql              # 1.1 tạo CSDL, bảng, ràng buộc
+├── trigger_tong_tien.sql       # 2.2.2 thủ tục TinhLaiTongTien + 6 trigger
+├── insert_data.sql             # 1.2 dữ liệu mẫu
+├── Trigger_2.2.1.sql           # 2.2.1 trigger INSERT/UPDATE trên SUAT_CHIEU
+├── procedures_suat_chieu.sql   # 2.1 sp_ThemSuatChieu / sp_SuaSuatChieu / sp_XoaSuatChieu
+├── demo_data_2.4.sql           # dữ liệu minh họa cho 2.4 (phòng R01-P02, 02–06/12)
+├── 2.4_funtion.sql             # 2.4 hai hàm + câu SELECT minh họa
+├── demo_data_2_3.sql           # dữ liệu minh họa cho 2.3 (08–10/12)
+├── procedures_2_3.sql          # 2.3 hai thủ tục + câu CALL minh họa
+├── test_trigger.sql            # test 2.2.2 (chạy trong transaction, ROLLBACK)
+├── Test_trigger_2.2.1.sql      # test 2.2.1 (chạy trong transaction, ROLLBACK)
+├── docs/
+│   └── trigger_tong_tien.md    # giải thích trigger tổng tiền và bảng dữ liệu mẫu
+└── app/                        # ứng dụng web Flask (phần 3)
+    ├── app.py                  # điểm chạy
+    ├── nap_csdl.py             # nạp lại toàn bộ CSDL bằng một lệnh
+    ├── config.py               # cấu hình kết nối (đọc thêm config_local.py)
+    ├── db.py                   # kết nối MySQL, gọi thủ tục/hàm, dịch lỗi
+    ├── routes/                 # 3.1 suat_chieu.py · 3.2 tra_cuu.py · 3.3 thong_ke.py
+    ├── templates/              # giao diện HTML (Jinja)
+    └── static/                 # CSS, JavaScript, phông chữ
 ```
 
-**TinhLaiTongTien(MaHoaDon)**
-- Tính tổng tiền vé từ bảng VE.
+---
 
-- Tính tổng tiền sản phẩm từ bảng BAO_GOM.
+## Cài đặt và chạy
 
-- Kiểm tra các khuyến mãi hợp lệ: Thứ Hai, HSSV, Thẻ/Ví.
+### Yêu cầu
 
-- Dùng `ORDER BY` tiền giảm giảm dần, mã khuyến mãi tăng dần và `LIMIT 1` để chương trình giảm nhiều nhất
+- **MySQL Server 8.0** trở lên, đang chạy (Windows: dịch vụ *MySQL80*).
+- **Python 3.10** trở lên (`py --version`).
+- Git.
 
-- Cập nhật MaKhuyenMai, TienGiam và TongTien trong bảng HOA_DON.
+### 1. Lấy mã nguồn
 
-- Hóa đơn rỗng được đặt `MaKhuyenMai = NULL`, `TienGiam = 0`, `TongTien = 0`.
+```powershell
+git clone https://github.com/ngocanh512/MyCinemaDB.git
+cd MyCinemaDB\app
+py -m pip install -r requirements.txt
+```
 
-# Dữ liệu minh họa chi tiết
+### 2. Khai báo mật khẩu MySQL (một lần)
 
-Các bảng dưới đây được đối chiếu với `insert_data.sql`, `test_trigger.sql` và `trigger_tong_tien.sql` hiện tại.
+```powershell
+copy config_local.example.py config_local.py
+notepad config_local.py
+```
 
-### 1. Insert_Data
+Điền `DB_PASSWORD = "mật khẩu MySQL của bạn"`. File này nằm trong `.gitignore`, **không bao giờ commit**.
 
-#### Bảng giá vé
+### 3. Nạp CSDL
 
-Đơn vị trong bảng giá: **nghìn đồng**; trong SQL lưu đầy đủ số đồng, ví dụ 65 tương ứng `65000`.
+```powershell
+py nap_csdl.py
+```
 
-| Định dạng | Thường | VIP | Đôi |
-|---|---:|---:|---:|
-| 2D | 65 | 85 | 70 |
-| 3D | 80 | 100 | 85 |
-| IMAX | 150 | 170 | 155 |
+Script **xóa** `myCinemaDB` hiện có rồi chạy 9 file `.sql` theo đúng thứ tự (gõ `y` để xác nhận). Kết quả đúng:
 
-VIP = Thường + 20
-Đôi = Thường + 5
+```
+Xong: SuatChieu = 44, Ve = 55, HoaDon = 29, TriggerSo = 8, ThuTucHam = 9
+```
 
-#### Bảng giá combo và sản phẩm
+<details>
+<summary>Nạp bằng MySQL Workbench thay vì script</summary>
 
-Đơn vị: **nghìn đồng**. SP001, SP002 là combo; SP003, SP004, SP005 là sản phẩm lẻ.
+Xóa schema `myCinemaDB` (nếu có), rồi mở và chạy (⚡) lần lượt:
 
-| Mã sản phẩm | Tên sản phẩm | Giá |
-|---|---|---:|
-| SP001 | Combo 1 nước và 1 bắp | 78 |
-| SP002 | Combo 2 nước và 1 bắp | 98 |
-| SP003 | Bắp rang bơ lớn | 58 |
-| SP004 | Sting | 25 |
-| SP005 | Pepsi lớn | 38 |
+1. `myCinemaDB.sql`
+2. `trigger_tong_tien.sql`
+3. `insert_data.sql`
+4. `Trigger_2.2.1.sql`
+5. `procedures_suat_chieu.sql`
+6. `demo_data_2.4.sql`
+7. `2.4_funtion.sql`
+8. `demo_data_2_3.sql`
+9. `procedures_2_3.sql`
 
-#### Khuyến mãi
+</details>
 
-| Mã KM | Tên KM | Loại | Điều kiện hoặc nội dung |
-|---|---|---|---|
-| KM001 | Thứ Hai vui vẻ | Giảm giá | Giảm 10% tổng hóa đơn có vé thuộc suất chiếu thứ Hai |
-| KM002 | Sinh nhật thành viên | Tặng quà | Thành viên có sinh nhật trong tháng được quà tặng |
-| KM003 | Ưu đãi thanh toán thẻ hoặc ví | Giảm giá | Giảm 5% tổng hóa đơn khi thanh toán bằng thẻ ngân hàng hoặc ví điện tử; không bắt buộc có combo |
-| KM004 | Ưu đãi HSSV | Giảm giá | Giảm 15% tổng hóa đơn nếu khách đứng tên đã được xác minh HSSV |
-| KM005 | Khách hàng mới | Tặng quà | Hóa đơn đầu tiên được kèm quà tặng |
+### 4. Chạy ứng dụng
 
-- `DieuKien` của KM001, KM003, KM004 lần lượt là `Thứ Hai`, `Thẻ/Ví`, `HSSV`.
-- Các chương trình giảm giá phải còn hiệu lực vào **ngày thanh toán**. Điều kiện thứ Hai xét **ngày chiếu**, không xét ngày mua.
-- Mỗi hóa đơn chỉ chọn một chương trình cho tiền giảm lớn nhất; bằng tiền thì chọn mã nhỏ nhất. Không cộng dồn.
-- KH003 có `LaHSSV = 1`; các khách mẫu còn lại có `LaHSSV = 0`.
-- KM002 và KM005 có `TyLeGiam = NULL`, không tham gia công thức giảm tiền. `SO_HUU` chỉ lưu hai mã tặng quà này.
-- SC001 đến SC005 chiếu thứ Ba 01/12/2026; SC006 và SC007 chiếu thứ Hai 07/12/2026.
+```powershell
+py app.py
+```
 
-#### Hóa đơn mẫu
+Mở <http://127.0.0.1:5000>. Giữ cửa sổ PowerShell trong lúc dùng; **Ctrl + C** để tắt.
 
-Đơn vị từ phần này trở đi: **đồng**; dấu chấm phân cách hàng nghìn.
+---
 
-| Hóa đơn | Vé và sản phẩm trước giảm | Mã KM | Tiền giảm | TongTien |
-|---|---|---|---:|---:|
-| HD001 | VE001: 65.000; không có sản phẩm | NULL | 0 | 65.000 |
-| HD002 | 1 SP001: 78.000; không có vé | KM003 | 3.900 | 74.100 |
-| HD003 | VE002: 100.000 + 1 SP002: 98.000 = 198.000 | KM004 | 29.700 | 168.300 |
-| HD004 | VE003: 65.000 + VE004: 85.000 = 150.000 | KM003 | 7.500 | 142.500 |
-| HD005 | VE005: 70.000 + 2 SP003: 116.000 + SP004: 25.000 + SP005: 38.000 = 249.000 | KM003 | 12.450 | 236.550 |
-| HD006 | VE006: 65.000; không có sản phẩm | KM001 | 6.500 | 58.500 |
-| HD007 | VE007: 150.000; không có sản phẩm | KM004 | 22.500 | 127.500 |
+## Kiểm thử phần SQL
 
-Giải thích lựa chọn:
+Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **không làm thay đổi dữ liệu**.
 
-| Hóa đơn | Các phương án hợp lệ | Vì sao chọn mã trong bảng trên? |
+| File | Kiểm tra | Kết quả đúng |
 |---|---|---|
-| HD001 | Không có: tiền mặt, không HSSV, vé thứ Ba | Tiền giảm bằng 0 |
-| HD002 | Thẻ/ví: 78.000 × 5% = 3.900 | Chỉ có KM003 hợp lệ |
-| HD003 | Thẻ/ví: 9.900; HSSV: 29.700 | Chọn HSSV vì giảm nhiều hơn |
-| HD004 | Thẻ/ví: 150.000 × 5% = 7.500 | Chỉ có KM003 hợp lệ |
-| HD005 | Thẻ/ví: 249.000 × 5% = 12.450 | Chỉ có KM003 hợp lệ |
-| HD006 | Thứ Hai: 6.500; thẻ/ví: 3.250 | Chọn thứ Hai |
-| HD007 | Thứ Hai: 15.000; thẻ/ví: 7.500; HSSV: 22.500 | Chọn HSSV |
+| `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai**. Trong Workbench, tắt *Stop script execution on errors* để chạy hết |
+| `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | Bảng `TongTien`, `TienGiam`, `MaKhuyenMai` sau từng bước (xem [docs/trigger_tong_tien.md](docs/trigger_tong_tien.md)) |
+| Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
+| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 |
 
-HD003, HD005, HD006, HD007 có vé online nên `MaNhanVien = NULL`. 
+---
 
-### 2. test_trigger.sql
+## Kiểm thử ứng dụng
 
-#### Hóa đơn chuẩn bị
+Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nhập kiểu **ngày/tháng/năm**: gõ `08122026` sẽ thành `08/12/2026` (hoặc bấm biểu tượng lịch).
 
-| Hóa đơn | Khách hàng | HSSV | Thanh toán | MaNhanVien | Tổng ban đầu |
-|---|---|---|---|---|---:|
-| HD900 | KH003 | Có | Ví điện tử | NULL | 0 |
-| HD901 | KH001 | Không | Ví điện tử | NULL | 0 |
-| HD902 | KH002 | Không | Thẻ ngân hàng | NULL | 0 |
+### 3.1 Quản lý suất chiếu — `/suat-chieu/`
 
-Các câu INSERT hóa đơn không cung cấp `TongTien`, `TienGiam`, `MaKhuyenMai`; giá trị ban đầu lần lượt là 0, 0 và NULL.
-
-#### Vé và sản phẩm được thêm
-
-| Hóa đơn | Vé | Suất/ngày chiếu | Ghế | Giá vé | Sản phẩm | Giá sản phẩm |
-|---|---|---|---|---:|---|---:|
-| HD900 | VE900 | SC007, thứ Hai 07/12/2026 | R01/P01/A02, IMAX VIP | 170.000 | 1 SP001 | 78.000 |
-| HD901 | VE901 | SC006, thứ Hai 07/12/2026 | R01/P01/A02, 2D VIP | 85.000 | 1 SP005 | 38.000 |
-| HD902 | VE902 | SC001, thứ Ba 01/12/2026 | R01/P01/A02, 2D VIP | 85.000 | 1 SP003 | 58.000 |
-
-Ba vé dùng cùng mã ghế nhưng **khác suất chiếu**, nên không bán trùng ghế trong cùng suất.
-
-#### Bước trong test, trigger chạy và kết quả
-
-| Bước trong test | Trigger chạy | Kết quả sau thao tác |
+| # | Thao tác | Kết quả đúng |
 |---|---|---|
-| 1. INSERT ba hóa đơn | Không kích hoạt sáu trigger tính tiền vì chúng gắn với VE/BAO_GOM | HD900, HD901, HD902 đều có tổng 0, tiền giảm 0, mã NULL |
-| 2. INSERT ba vé trong một câu lệnh | THEM_VE chạy cho từng vé; nếu đã tạo trigger nghiệp vụ thì BI_VE_CUNG_SUAT_CHIEU kiểm tra trước khi thêm | HD900: 170.000 − 25.500 = 144.500 (KM004); HD901: 85.000 − 8.500 = 76.500 (KM001); HD902: 85.000 − 4.250 = 80.750 (KM003) |
-| 3. INSERT ba dòng BAO_GOM trong một câu lệnh | THEM_SANPHAM chạy cho từng dòng | HD900: 248.000 − 37.200 = 210.800; HD901: 123.000 − 12.300 = 110.700; HD902: 143.000 − 7.150 = 135.850 |
-| 4. SELECT kết quả | Không có trigger chạy | Hiển thị một bảng gồm ba hóa đơn như bên dưới |
-| 5. ROLLBACK | Hoàn tác giao dịch; không kích hoạt các trigger DELETE | Bỏ toàn bộ dữ liệu demo; các hóa đơn HD001–HD007 giữ nguyên. Result Grid đã hiện vẫn có thể dùng để chụp báo cáo |
+| 1 | Thêm `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu 09:00 | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
+| 2 | Thêm lại đúng `SC9901` | "Mã suất chiếu đã tồn tại." |
+| 3 | Thêm `SC9902` cùng phòng, cùng ngày, 11:10–13:10 | "Các suất cùng phòng phải cách nhau ít nhất 15 phút." |
+| 4 | Giờ kết thúc 10:00 rồi bấm Thêm | Ô giờ kết thúc báo đỏ "Khung giờ chỉ 60 phút…" |
+| 5 | Ngày `01/01/2025` | Báo đỏ "Thời điểm bắt đầu đã ở trong quá khứ." |
+| 6 | **Sửa** SC2301 (đã bán vé) | Các ô bị khóa, chỉ đổi được quản trị viên; Lưu thành công |
+| 7 | **Xóa** SC2301 | Hộp thoại cảnh báo; bấm Xóa → "Không thể xóa suất chiếu đã phát hành vé." |
+| 8 | **Xóa** SC9901 | "Đã xóa suất chiếu SC9901." |
 
-#### Bảng kết quả cuối demo
+### 3.2 Tra cứu — `/tra-cuu/`
 
-| MaHoaDon | MaKhuyenMai | TongTruocGiam | TienGiam | TongTien |
-|---|---|---:|---:|---:|
-| HD900 | KM004 | 248.000 | 37.200 | 210.800 |
-| HD901 | KM001 | 123.000 | 12.300 | 110.700 |
-| HD902 | KM003 | 143.000 | 7.150 | 135.850 |
-
-Với HD900, ba mức giảm là 24.800 (10%), 12.400 (5%) và 37.200 (15%); chọn KM004. Với HD901, chọn 12.300 thay vì 6.150. HD902 chỉ đủ điều kiện thẻ/ví.
-
-Không có lệnh CALL trong demo. INSERT chi tiết tự kích hoạt trigger, trigger gọi `TinhLaiTongTien`, và procedure cập nhật HOA_DON. SELECT chỉ đọc kết quả.
-
-
-### 3. Sáu trigger 
-
-| Thao tác | Trigger | Hóa đơn được tính lại |
+| # | Bộ lọc | Kết quả đúng |
 |---|---|---|
-| Thêm vé | THEM_VE | NEW.MaHoaDon |
-| Sửa vé | SUA_VE | OLD.MaHoaDon; thêm NEW.MaHoaDon nếu chuyển hóa đơn |
-| Xóa vé | XOA_VE | OLD.MaHoaDon |
-| Thêm sản phẩm | THEM_SANPHAM | NEW.MaHoaDon |
-| Sửa số lượng, đơn giá hoặc hóa đơn của sản phẩm | SUA_SANPHAM | OLD.MaHoaDon; thêm NEW.MaHoaDon nếu chuyển hóa đơn |
-| Xóa sản phẩm | XOA_SANPHAM | OLD.MaHoaDon |
+| 1 | Từ `08/12/2026` đến `10/12/2026` | 7 suất; SC2302, SC2303 "Hết vé" |
+| 2 | Thêm tên phim `bo sua` | SC2302, SC2307 |
+| 3 | Bỏ tên phim, tuổi `15` | SC2302, SC2305, SC2307 |
+| 4 | Bỏ tuổi, thể loại *Tình cảm*, tick "Chỉ suất còn ghế trống" | SC2301, SC2304, SC2307 |
+| 5 | Bỏ thể loại và ô tick, rạp *Beta Cinemas Ung Văn Khiêm*, định dạng 2D | SC2301, SC2305 |
+| 6 | Từ `10/12/2026` đến `08/12/2026` | Ô Đến ngày báo đỏ |
+| 7 | Tuổi `130` | Ô Tuổi báo đỏ |
+| 8 | Bấm tiêu đề cột "Ghế trống" hai lần | Sắp tăng rồi giảm |
+| 9 | **Sửa** một dòng → đổi quản trị viên → Lưu | Quay về đúng danh sách đang lọc |
+| 10 | **+ Thêm suất chiếu** → thêm → Lưu | Quay về danh sách tra cứu |
+| 11 | **Xóa** SC2302 | "Không thể xóa suất chiếu đã phát hành vé." |
+
+### 3.3 Thống kê — `/thong-ke/`
+
+| # | Thẻ / thông tin nhập | Kết quả đúng |
+|---|---|---|
+| 1 | Hiệu quả phim, `08/12/2026` – `10/12/2026` | 5 phim: Chị chị em em 3 300.000đ · Bò sữa bay 265.000đ · Trại buôn người 220.000đ (*Nên tăng suất chiếu*) · Khi Thần Chết Đổ Chuông 170.000đ (*Cân nhắc giảm*) · Shaun The Sheep 150.000đ |
+| 2 | Như trên + doanh thu tối thiểu `200000` | 3 phim đầu |
+| 3 | Như mục 1 + lấp đầy tối thiểu `60` | Chị chị em em 3, Trại buôn người, Shaun The Sheep |
+| 4 | Như mục 1 + rạp *Beta Cinemas Trần Quang Khải* | Bò sữa bay 265.000đ, Chị chị em em 3 150.000đ |
+| 5 | Lấp đầy tối thiểu `150` | Ô báo đỏ "phải từ 0 đến 100" |
+| 6 | Công suất phòng: R01, P02, ngày `02/12` → `06/12/2026` | 69,27% · 66,67% · 66,67% · 65,50% · 64,71% |
+| 7 | Tìm dãy ghế: SC2401, 4 ghế Thường | Bắt đầu từ **F03**, sơ đồ tô đỏ F03–F06 |
+| 8 | SC2419 3 Thường · SC2402 3 VIP · SC2433 4 VIP · SC2434 1 Đôi | F04 · "Không còn dãy…" · F07 · F12 |
+| 9 | Suất SC001 (đã chiếu) | "Suất chiếu đã quá hạn để đặt vé" |
+| 10 | Số ghế `11` | Ô báo đỏ "từ 1 đến 10" |
+
+Thấy kết quả khác bảng trên: ghi lại thao tác + ảnh chụp màn hình rồi báo trong nhóm (hoặc mở *Issue* trên GitHub).
+
+---
+
+## Quy trình làm việc với Git
+
+1. Trước khi làm: `git checkout main` → `git pull`.
+2. Tạo nhánh riêng: `git checkout -b <loai>/<mo-ta>` (VD `feature/giao-dien-3-2`, `fix/comment-test-trigger`).
+3. Chỉ sửa file thuộc phần của mình; cần sửa file của người khác thì báo trước.
+4. `git add <file>` → `git status` (kiểm tra **không có `config_local.py`**) → `git commit -m "..."` → `git push -u origin <nhánh>`.
+5. Mở Pull Request vào `main`, ghi rõ đã thay đổi gì và cách test; người khác kéo nhánh về test rồi mới merge.
+6. Merge xong, mọi người `git checkout main` → `git pull`.
+
+Test thử nhánh của người khác:
+
+```powershell
+git fetch
+git checkout <ten-nhanh>
+cd app
+py nap_csdl.py
+py app.py
+```
+
+---
+
+## Lỗi thường gặp
+
+| Thông báo | Cách xử lý |
+|---|---|
+| "Không kết nối được MySQL tại localhost:3306" | MySQL chưa chạy: mở *Services* → khởi động *MySQL80* |
+| "Không đăng nhập được MySQL: sai tên đăng nhập hoặc mật khẩu" | Sửa `DB_PASSWORD` (và `DB_USER` nếu không dùng root) trong `app/config_local.py` |
+| "Không tìm thấy CSDL 'myCinemaDB'" / "Chưa có thủ tục/hàm cần gọi" | Chạy `py nap_csdl.py` |
+| `nap_csdl.py`: "Không tìm thấy chương trình mysql" | Thêm vào `config_local.py`: `MYSQL_EXE = r"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"` (sửa đúng phiên bản) |
+| `ModuleNotFoundError: No module named 'flask'` | `py -m pip install -r requirements.txt` |
+| Mở <http://127.0.0.1:5000> không được | Chưa chạy `py app.py` hoặc cửa sổ PowerShell đã đóng |
+| Trang hiện giao diện cũ sau khi `git pull` | Bấm **Ctrl + F5** |
+| `ERROR 1064 … near '--…'` khi chạy file SQL | Sau `--` phải có dấu cách |
+
+---
+
+## Tài liệu thêm
+
+- [docs/trigger_tong_tien.md](docs/trigger_tong_tien.md) — công thức khuyến mãi, bảng giá, hóa đơn mẫu và các bước của `test_trigger.sql` (Nhi).
+- [app/README.md](app/README.md) — cấu trúc mã ứng dụng, cách thêm trang mới, cách kiểm tra dữ liệu nhập.
