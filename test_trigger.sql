@@ -2,7 +2,7 @@ SET NAMES utf8mb4;
 USE myCinemaDB;
 START TRANSACTION;
 
---Tạo ba hóa đơn, chưa thêm vé/sản phẩm
+-- Tạo ba hóa đơn, chưa thêm vé/sản phẩm
 INSERT INTO HOA_DON
     (MaHoaDon, ThoiGian, PhuongThucThanhToan, MaNhanVien, MaKhachHang)
 VALUES
