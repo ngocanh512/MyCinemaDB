@@ -82,6 +82,9 @@
       {% if che_do == 'sua' %}<a class="btn btn-light btn-sm" href="{{ url_for('.danh_sach') }}">+ Thêm mới</a>{% endif %}
     </div>
 
+    {% if tiep %}
+      <a class="back-link" href="{{ tiep }}">← Quay lại danh sách tra cứu</a>
+    {% endif %}
     {% if khoa %}
       <div class="note">
         Suất này đã bán <strong>{{ so_ve }} vé</strong> nên chỉ được đổi
@@ -92,6 +95,7 @@
     <form id="form-suat" method="post" novalidate
           action="{{ url_for('.sua', ma=form.ma) if che_do == 'sua' else url_for('.them') }}"
           data-che-do="{{ che_do }}" data-khoa="{{ 1 if khoa else 0 }}">
+      {% if tiep %}<input type="hidden" name="tiep" value="{{ tiep }}">{% endif %}
 
       <div class="field {{ 'invalid' if loi_truong.ma }}">
         <label for="ma">Mã suất chiếu <span class="req">*</span></label>
@@ -194,9 +198,10 @@
       <div class="form-buttons">
         <button type="submit" class="btn btn-primary">{{ 'Lưu thay đổi' if che_do == 'sua' else 'Thêm suất chiếu' }}</button>
         {% if che_do == 'sua' %}
-          <a class="btn btn-light" href="{{ url_for('.danh_sach', chon=form.ma) }}">Hủy</a>
+          <a class="btn btn-light" href="{{ tiep or url_for('.danh_sach', chon=form.ma) }}">Hủy</a>
         {% else %}
-          <button type="reset" class="btn btn-light" id="nut-lam-moi">Làm mới</button>
+          {% if tiep %}<a class="btn btn-light" href="{{ tiep }}">Hủy</a>
+          {% else %}<button type="reset" class="btn btn-light" id="nut-lam-moi">Làm mới</button>{% endif %}
         {% endif %}
       </div>
     </form>

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block title %}Thống kê{% endblock %}
+
+{% macro o_loi(ten) -%}
+  <div class="field-error" data-error-for="{{ ten }}">{{ d.loi.get(ten, '') }}</div>
+{%- endmacro %}
+{% macro tien(x) -%}{{ "{:,.0f}".format(x or 0).replace(",", ".") }}{%- endmacro %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="eyebrow">Báo cáo · Công cụ</div>
+    <h1>Thống kê rạp</h1>
+    <p class="subtitle">Xem hiệu quả từng phim, mức sử dụng phòng chiếu trong ngày và tìm dãy ghế trống liền nhau cho khách.</p>
+  </div>
+</section>
+
+<nav class="tabs">
+  <a href="{{ url_for('.trang', the='hieu-qua') }}" class="{{ 'active' if the == 'hieu-qua' }}">Hiệu quả phim</a>
+  <a href="{{ url_for('.trang', the='cong-suat') }}" class="{{ 'active' if the == 'cong-suat' }}">Công suất phòng</a>
+  <a href="{{ url_for('.trang', the='day-ghe') }}" class="{{ 'active' if the == 'day-ghe' }}">Tìm dãy ghế trống</a>
+</nav>
+
+{% if loi_chung %}<div class="alert alert-error">{{ loi_chung }}</div>{% endif %}
+{% if d.thong_bao %}<div class="alert alert-error" role="alert">{{ d.thong_bao }}</div>{% endif %}
+
+{# ======================================================================= #}
+{% if the == 'hieu-qua' %}
+<form class="card filter-card js-kiem-tra" method="get" novalidate>
+  <input type="hidden" name="the" value="hieu-qua">
+  <div class="filter-grid">
+    <div class="field {{ 'invalid' if d.loi.tu_ngay }}">
+      <label for="tu_ngay">Từ ngày <span class="req">*</span></label>
+      <input type="date" id="tu_ngay" name="tu_ngay" value="{{ d.f.tu_ngay }}" required>
+      {{ o_loi('tu_ngay') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.den_ngay }}">
+      <label for="den_ngay">Đến ngày <span class="req">*</span></label>
+      <input type="date" id="den_ngay" name="den_ngay" value="{{ d.f.den_ngay }}" required>
+      {{ o_loi('den_ngay') }}
+    </div>
+    <div class="field">
+      <label for="rap">Rạp</label>
+      <select id="rap" name="rap">
+        <option value="">Toàn hệ thống</option>
+        {% for r in rap %}<option value="{{ r.MaRap }}" {{ 'selected' if r.MaRap == d.f.rap }}>{{ r.TenRap }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field {{ 'invalid' if d.loi.doanh_thu }}">
+      <label for="doanh_thu">Doanh thu tối thiểu (đ)</label>
+      <input type="number" id="doanh_thu" name="doanh_thu" min="0" step="1000" value="{{ d.f.doanh_thu }}" placeholder="0">
+      {{ o_loi('doanh_thu') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.ty_le }}">
+      <label for="ty_le">Lấp đầy tối thiểu (%)</label>
+      <input type="number" id="ty_le" name="ty_le" min="0" max="100" step="0.01" value="{{ d.f.ty_le }}" placeholder="0">
+      {{ o_loi('ty_le') }}
+    </div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">Thống kê</button></div>
+  </div>
+</form>
+
+{% if not d.loi and not d.thong_bao %}
+<div class="stats stats-row">
+  <div class="stat gold"><b>{{ tien(d.tong.doanh_thu) }}</b><span>Doanh thu vé (đ)</span></div>
+  <div class="stat"><b>{{ d.tong.ve }}</b><span>Vé đã bán</span></div>
+  <div class="stat"><b>{{ d.tong.suat }}</b><span>Suất chiếu</span></div>
+  <div class="stat gold"><b>{{ d.kq|length }}</b><span>Phim đạt điều kiện</span></div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>Hiệu quả theo phim</h2><span class="muted">Sắp theo doanh thu giảm dần</span></div>
+  {% if d.kq %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Phim</th><th class="num">Suất</th><th class="num">Vé / ghế</th><th>Lấp đầy</th>
+        <th class="num">Vé online</th><th>Doanh thu vé</th><th class="num">TB / suất</th><th>Đề xuất</th>
+      </tr></thead>
+      <tbody>
+      {% for r in d.kq %}
+        {% set tl = (r.TyLeLapDay or 0)|float %}
+        <tr>
+          <td class="film">{{ r.TuaDe }}<div class="muted">{{ r.MaPhim }}</div></td>
+          <td class="num">{{ r.SoSuatChieu }}</td>
+          <td class="num">{{ r.SoVeBan }}<span class="muted">/{{ r.TongSoGhe }}</span></td>
+          <td><div class="meter"><i style="--p: {{ tl }}%"></i></div><span class="meter-val">{{ '%.2f'|format(tl) }}%</span></td>
+          <td class="num">{{ r.SoVeTrucTuyen }}</td>
+          <td class="wrap">
+            <div class="bar"><i style="--p: {{ (100 * (r.DoanhThuVe or 0) / d.tong.max)|round(1) }}%"></i></div>
+            <b>{{ tien(r.DoanhThuVe) }}</b> <span class="muted">đ</span>
+          </td>
+          <td class="num">{{ tien(r.DoanhThuTBMoiSuat) }}</td>
+          <td><span class="status {{ 'st-ok' if r.DeXuat.startswith('Nên tăng') else ('st-warn' if r.DeXuat.startswith('Cân nhắc') else 'st-past') }}">{{ r.DeXuat }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty"><div class="empty-icon">📊</div><p>Không có phim nào đạt điều kiện trong khoảng thời gian này.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ======================================================================= #}
+{% elif the == 'cong-suat' %}
+<form class="card filter-card js-kiem-tra" method="get" novalidate>
+  <input type="hidden" name="the" value="cong-suat">
+  <div class="filter-grid">
+    <div class="field {{ 'invalid' if d.loi.rap }}">
+      <label for="cs_rap">Rạp <span class="req">*</span></label>
+      <select id="cs_rap" name="rap" required data-phong="cs_phong">
+        <option value="">— Chọn rạp —</option>
+        {% for r in rap %}<option value="{{ r.MaRap }}" {{ 'selected' if r.MaRap == d.f.rap }}>{{ r.MaRap }} – {{ r.TenRap }}</option>{% endfor %}
+      </select>
+      {{ o_loi('rap') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.phong }}">
+      <label for="cs_phong">Phòng <span class="req">*</span></label>
+      <select id="cs_phong" name="phong" required data-chon="{{ d.f.phong }}"><option value="">— Chọn rạp trước —</option></select>
+      {{ o_loi('phong') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.ngay }}">
+      <label for="cs_ngay">Ngày <span class="req">*</span></label>
+      <input type="date" id="cs_ngay" name="ngay" value="{{ d.f.ngay }}" required>
+      {{ o_loi('ngay') }}
+    </div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">Tính công suất</button></div>
+  </div>
+</form>
+
+{% if d.kq %}
+<section class="card">
+  <div class="usage">
+    <div class="gauge" style="--p: {{ [d.kq.TyLe, 100]|min }}">
+      <div><b>{{ '%.2f'|format(d.kq.TyLe) }}%</b><span>thời gian sử dụng</span></div>
+    </div>
+    <div class="usage-info">
+      <h2>Phòng {{ d.f.phong }} · {{ d.f.rap }} · {{ d.f.ngay.split('-')|reverse|join('/') }}</h2>
+      <div class="kv">
+        <div><span>Tổng phút chiếu</span><b>{{ d.kq.TongPhut }} phút</b></div>
+        <div><span>Thời gian hoạt động</span><b>{{ d.kq.PhutHoatDong }} phút</b><em>từ 08:00 đến {{ '%02d:%02d'|format((d.kq.GioKetThuc|int // 60) % 24, d.kq.GioKetThuc|int % 60) }}{{ ' (hôm sau)' if d.kq.GioKetThuc|int > 1440 }}</em></div>
+        <div><span>Chiếu lố sang hôm sau</span><b>{{ d.kq.PhutLo }} phút</b></div>
+        <div><span>Khoảng nghỉ dưới 15 phút</span><b class="{{ 'warn' if d.kq.SoNghiNgan|int > 0 }}">{{ d.kq.SoNghiNgan }}</b><em>{{ d.kq.ChiTietNghi }}</em></div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="section-label">Lịch chiếu trong ngày</h3>
+  {% if d.kq.suat %}
+  <div class="timeline">
+    <div class="track">
+      {% for s in d.kq.suat %}
+        <div class="block" style="left: {{ s.trai }}%; width: {{ s.rong }}%"
+             title="{{ s.MaSuatChieu }} · {{ s.TuaDe }} · {{ s.GioBatDau|gio }}–{{ s.GioKetThuc|gio }}">
+          <b>{{ s.GioBatDau|gio }}</b><span>{{ s.TuaDe }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="ticks">{% for h, x in d.kq.moc %}<span style="left: {{ x }}%">{{ '%02d'|format(h % 24) }}h</span>{% endfor %}</div>
+  </div>
+  {% else %}
+    <p class="muted">Phòng này không có suất chiếu nào trong ngày.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{# ======================================================================= #}
+{% else %}
+<form class="card filter-card js-kiem-tra" method="get" novalidate>
+  <input type="hidden" name="the" value="day-ghe">
+  <div class="filter-grid">
+    <div class="field span2 {{ 'invalid' if d.loi.suat }}">
+      <label for="suat">Suất chiếu <span class="req">*</span></label>
+      <select id="suat" name="suat" required>
+        <option value="">— Chọn suất chiếu —</option>
+        {% for s in suat %}
+          <option value="{{ s.MaSuatChieu }}" {{ 'selected' if s.MaSuatChieu == d.f.suat }}>
+            {{ s.MaSuatChieu }} · {{ s.NgayChieu|ngay }} {{ s.GioBatDau|gio }} · {{ s.MaRap }}-{{ s.MaPhong }} · {{ s.TuaDe }}{{ '' if s.ConBan else ' (hết hạn đặt)' }}
+          </option>
+        {% endfor %}
+      </select>
+      {{ o_loi('suat') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.so_ghe }}">
+      <label for="so_ghe">Số ghế liền nhau <span class="req">*</span></label>
+      <input type="number" id="so_ghe" name="so_ghe" min="1" max="10" step="1" value="{{ d.f.so_ghe or 2 }}" required>
+      {{ o_loi('so_ghe') }}
+    </div>
+    <div class="field {{ 'invalid' if d.loi.loai }}">
+      <label for="loai">Loại ghế <span class="req">*</span></label>
+      <select id="loai" name="loai">
+        {% for l in loai_ghe %}<option {{ 'selected' if l == d.f.loai }}>{{ l }}</option>{% endfor %}
+      </select>
+      {{ o_loi('loai') }}
+    </div>
+    <div class="filter-actions"><button type="submit" class="btn btn-primary">Tìm dãy ghế</button></div>
+  </div>
+</form>
+
+{% if d.so_do or d.kq %}
+<section class="card">
+  {% if d.kq %}
+    {% if d.kq.ghe_dau %}
+      <div class="result ok">Tìm được <b>{{ d.kq.so_ghe }} ghế {{ d.kq.loai }}</b> liền nhau, bắt đầu từ ghế <span class="code big">{{ d.kq.ghe_dau }}</span></div>
+    {% else %}
+      <div class="result none">Không còn dãy <b>{{ d.kq.so_ghe }} ghế {{ d.kq.loai }}</b> trống liền nhau trong suất này.</div>
+    {% endif %}
+  {% endif %}
+
+  <div class="seatmap">
+    <div class="screen">MÀN HÌNH</div>
+    {% for hang, ds in d.so_do %}
+      <div class="seat-row">
+        <span class="row-label">{{ hang }}</span>
+        {% for g in ds %}
+          <span class="seat-cell t-{{ {'Thường': 'thuong', 'VIP': 'vip', 'Đôi': 'doi'}[g.LoaiGhe] }} {{ 'sold' if g.DaBan }} {{ 'pick' if g.chon }}"
+                title="{{ g.MaGhe }} · {{ g.LoaiGhe }}{{ ' · đã bán' if g.DaBan }}">{{ g.MaGhe[1:] }}</span>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Phòng của suất này chưa có dữ liệu ghế.</p>
+    {% endfor %}
+    <div class="legend">
+      <span><i class="seat-cell t-thuong"></i>Thường</span>
+      <span><i class="seat-cell t-vip"></i>VIP</span>
+      <span><i class="seat-cell t-doi"></i>Đôi</span>
+      <span><i class="seat-cell sold"></i>Đã bán</span>
+      <span><i class="seat-cell pick"></i>Dãy tìm được</span>
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>window.PHONG = {{ phong | tojson }};</script>
+<script src="{{ url_for('static', filename='thong_ke.js') }}"></script>
+{% endblock %}

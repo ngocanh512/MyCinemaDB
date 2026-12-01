@@ -52,6 +52,12 @@ def _du_lieu_chon():
     }
 
 
+def _tiep():
+    """Trang cần quay về sau khi lưu (VD trang tra cứu 3.2). Chỉ nhận đường dẫn nội bộ."""
+    tiep = (request.values.get("tiep") or "").strip()
+    return tiep if tiep.startswith("/") and not tiep.startswith("//") else None
+
+
 def _form_rong():
     return {"ma": "", "ngay": "", "gio_bd": "", "gio_kt": "", "dinh_dang": "2D",
             "ngon_ngu": "Phụ đề", "phim": "", "rap": "", "phong": "", "quan_ly": ""}
@@ -94,7 +100,7 @@ def _hien_trang(form=None, che_do="them", loi=None, loi_truong=None, chon=None, 
     return render_template(
         "suat_chieu.html",
         danh_sach=danh_sach, ds_loi=ds_loi, chon=chon or (form or {}).get("ma"),
-        form=form or _form_rong(), che_do=che_do, so_ve=so_ve, thong_ke=thong_ke,
+        form=form or _form_rong(), che_do=che_do, so_ve=so_ve, thong_ke=thong_ke, tiep=_tiep(),
         loi=loi, loi_truong=loi_truong or {}, **chon_data,
     ), status
 
@@ -163,7 +169,7 @@ def them():
     except db.DbError as e:
         return _hien_trang(f, "them", f"Không thêm được: {e.message}", status=400)
     flash(f"Đã thêm suất chiếu {f['ma']}.", "success")
-    return redirect(url_for(".danh_sach", chon=f["ma"]))
+    return redirect(_tiep() or url_for(".danh_sach", chon=f["ma"]))
 
 
 @bp.route("/sua/<ma>", methods=["POST"])
@@ -176,7 +182,7 @@ def sua(ma):
     except db.DbError as e:
         return _hien_trang(f, "sua", f"Không cập nhật được: {e.message}", status=400)
     flash(f"Đã cập nhật suất chiếu {ma}.", "success")
-    return redirect(url_for(".danh_sach", chon=ma))
+    return redirect(_tiep() or url_for(".danh_sach", chon=ma))
 
 
 @bp.route("/xoa/<ma>", methods=["POST"])

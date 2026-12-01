@@ -4,22 +4,23 @@ Chạy:  python app.py   rồi mở  http://127.0.0.1:5000
 
 Mỗi phần giao diện là một blueprint trong thư mục routes/:
   - 3.1 (Trí): routes/suat_chieu.py   -> /suat-chieu   thêm/sửa/xóa suất chiếu (gọi thủ tục 2.1)
-  - 3.2 (Vũ):  thêm routes/<ten>.py rồi đăng ký ở bên dưới
-  - 3.3 (Tuấn): thêm routes/<ten>.py rồi đăng ký ở bên dưới
+  - 3.2 (Vũ):   routes/tra_cuu.py     -> /tra-cuu     danh sách từ sp_TimKiemSuatChieu, sửa/xóa từ danh sách
+  - 3.3 (Tuấn): routes/thong_ke.py    -> /thong-ke    sp_ThongKeHieuQuaPhim, fn_TyLeSuDungPhong, fn_TimDayGheTrong
 """
 from flask import Flask, redirect, url_for
 
 import config
 import db
 from routes.suat_chieu import bp as suat_chieu_bp
+from routes.thong_ke import bp as thong_ke_bp
+from routes.tra_cuu import bp as tra_cuu_bp
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
 
-app.register_blueprint(suat_chieu_bp)
-# 3.2, 3.3: đăng ký blueprint của mình ở đây, ví dụ:
-# from routes.tra_cuu import bp as tra_cuu_bp
-# app.register_blueprint(tra_cuu_bp)
+app.register_blueprint(suat_chieu_bp)   # 3.1
+app.register_blueprint(tra_cuu_bp)      # 3.2
+app.register_blueprint(thong_ke_bp)     # 3.3
 
 # Hàm định dạng dùng được trong mọi template
 app.jinja_env.filters["gio"] = db.time_to_str

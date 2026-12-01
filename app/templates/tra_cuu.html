@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}Tra cứu suất chiếu{% endblock %}
+
+{% macro o_loi(ten) -%}
+  <div class="field-error" data-error-for="{{ ten }}">{{ loi_truong.get(ten, '') }}</div>
+{%- endmacro %}
+
+{% set nhan_trang_thai = {'Còn vé': 'st-ok', 'Hết vé': 'st-full', 'Ngừng bán trực tuyến': 'st-warn', 'Đã chiếu': 'st-past'} %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="eyebrow">Lịch chiếu · Tra cứu</div>
+    <h1>Tra cứu suất chiếu</h1>
+    <p class="subtitle">Tìm suất chiếu theo phim, rạp, thể loại, ngày và độ tuổi. Sửa hoặc xóa suất ngay trong danh sách.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('suat_chieu.danh_sach', tiep=trang_nay) }}">+ Thêm suất chiếu</a>
+</section>
+
+{% if loi %}<div class="alert alert-error" role="alert">{{ loi }}</div>{% endif %}
+
+<!-- ===================== BỘ LỌC ===================== -->
+<form class="card filter-card" id="form-loc" method="get" action="{{ url_for('.danh_sach') }}" novalidate>
+  <div class="filter-grid">
+    <div class="field span2 {{ 'invalid' if loi_truong.tu_khoa }}">
+      <label for="tu_khoa">Tên phim</label>
+      <input type="search" id="tu_khoa" name="tu_khoa" maxlength="100" value="{{ bo_loc.tu_khoa }}" placeholder="VD: bò sữa, chị chị em em...">
+      {{ o_loi('tu_khoa') }}
+    </div>
+    <div class="field">
+      <label for="rap">Rạp</label>
+      <select id="rap" name="rap">
+        <option value="">Tất cả rạp</option>
+        {% for r in rap %}<option value="{{ r.MaRap }}" {{ 'selected' if r.MaRap == bo_loc.rap }}>{{ r.TenRap }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="the_loai">Thể loại</label>
+      <select id="the_loai" name="the_loai">
+        <option value="">Tất cả thể loại</option>
+        {% for t in the_loai %}<option value="{{ t.MaTheLoai }}" {{ 'selected' if t.MaTheLoai == bo_loc.the_loai }}>{{ t.TenTheLoai }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field {{ 'invalid' if loi_truong.tu_ngay }}">
+      <label for="tu_ngay">Từ ngày</label>
+      <input type="date" id="tu_ngay" name="tu_ngay" value="{{ bo_loc.tu_ngay }}">
+      {{ o_loi('tu_ngay') }}
+    </div>
+    <div class="field {{ 'invalid' if loi_truong.den_ngay }}">
+      <label for="den_ngay">Đến ngày</label>
+      <input type="date" id="den_ngay" name="den_ngay" value="{{ bo_loc.den_ngay }}">
+      {{ o_loi('den_ngay') }}
+    </div>
+    <div class="field {{ 'invalid' if loi_truong.dinh_dang }}">
+      <label for="dinh_dang">Định dạng</label>
+      <select id="dinh_dang" name="dinh_dang">
+        <option value="">Tất cả</option>
+        {% for d in dinh_dang %}<option {{ 'selected' if d == bo_loc.dinh_dang }}>{{ d }}</option>{% endfor %}
+      </select>
+      {{ o_loi('dinh_dang') }}
+    </div>
+    <div class="field {{ 'invalid' if loi_truong.tuoi }}">
+      <label for="tuoi">Tuổi khách</label>
+      <input type="number" id="tuoi" name="tuoi" min="0" max="120" step="1" value="{{ bo_loc.tuoi }}" placeholder="VD: 15">
+      {{ o_loi('tuoi') }}
+    </div>
+    <label class="check">
+      <input type="checkbox" name="con_ghe" value="1" {{ 'checked' if bo_loc.con_ghe == '1' }}>
+      <span>Chỉ suất còn ghế trống</span>
+    </label>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Tìm suất chiếu</button>
+      {% if dang_loc %}<a class="btn btn-light" href="{{ url_for('.danh_sach') }}">Xóa bộ lọc</a>{% endif %}
+    </div>
+  </div>
+</form>
+
+<!-- ===================== KẾT QUẢ ===================== -->
+<section class="card">
+  <div class="card-head">
+    <h2>Kết quả <span class="muted">({{ ket_qua|length }} suất)</span></h2>
+    <span class="muted">Bấm vào tiêu đề cột để sắp xếp</span>
+  </div>
+
+  {% if ket_qua %}
+  <div class="table-wrap">
+    <table id="bang-kq" class="sortable">
+      <thead>
+        <tr>
+          <th data-kieu="chu">Mã</th>
+          <th data-kieu="chu">Phim</th>
+          <th data-kieu="chu">Rạp – phòng</th>
+          <th data-kieu="chu" class="sap-xep-tang">Ngày – giờ</th>
+          <th data-kieu="chu">Định dạng</th>
+          <th data-kieu="so" class="num">Ghế trống</th>
+          <th data-kieu="chu">Trạng thái</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for s in ket_qua %}
+        {% set ve = so_ve.get(s.MaSuatChieu, 0) %}
+        <tr>
+          <td data-v="{{ s.MaSuatChieu }}"><span class="code">{{ s.MaSuatChieu }}</span></td>
+          <td class="film" data-v="{{ s.TuaDe }}">
+            {{ s.TuaDe }} <span class="age age-{{ s.GioiHanDoTuoi|lower }}">{{ s.GioiHanDoTuoi }}</span>
+            <div class="muted">{{ s.TheLoai or '—' }}</div>
+          </td>
+          <td class="wrap" data-v="{{ s.TenRap }} {{ s.MaPhong }}">{{ s.TenRap }}<div class="muted">Phòng {{ s.MaPhong }}</div></td>
+          <td data-v="{{ s.NgayChieu|ngay('%Y-%m-%d') }} {{ s.GioBatDau|gio }}">
+            <span class="date">{{ s.NgayChieu|ngay }}</span>
+            <div class="muted">{{ s.GioBatDau|gio }} – {{ s.GioKetThuc|gio }}</div>
+          </td>
+          <td data-v="{{ s.DinhDang }}">
+            <span class="badge {{ 'badge-imax' if s.DinhDang == 'IMAX' else ('badge-3d' if s.DinhDang == '3D') }}">{{ s.DinhDang }}</span>
+            <div class="muted">{{ s.HinhThucNgonNgu }}</div>
+          </td>
+          <td class="num" data-v="{{ s.SoGheTrong }}"><b>{{ s.SoGheTrong }}</b></td>
+          <td data-v="{{ s.TrangThai }}"><span class="status {{ nhan_trang_thai.get(s.TrangThai, '') }}">{{ s.TrangThai }}</span></td>
+          <td>
+            <div class="actions">
+              <a class="btn btn-light btn-sm" href="{{ url_for('suat_chieu.danh_sach', sua=s.MaSuatChieu, tiep=trang_nay) }}">Sửa</a>
+              <button type="button" class="btn btn-danger-light btn-sm js-xoa"
+                      data-ma="{{ s.MaSuatChieu }}" data-so-ve="{{ ve }}"
+                      data-mo-ta="{{ s.TuaDe }} · {{ s.NgayChieu|ngay }} {{ s.GioBatDau|gio }} · {{ s.TenRap }} {{ s.MaPhong }}">Xóa</button>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif not loi %}
+    <div class="empty">
+      <div class="empty-icon">🎬</div>
+      <p>Không có suất chiếu nào khớp bộ lọc.</p>
+      {% if dang_loc %}<a class="btn btn-light" href="{{ url_for('.danh_sach') }}">Xóa bộ lọc</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<dialog id="hop-xoa">
+  <form method="post" id="form-xoa">
+    <input type="hidden" name="tiep" value="{{ trang_nay }}">
+    <div class="dialog-body">
+      <h3>Xóa suất chiếu <span id="xoa-ma"></span>?</h3>
+      <p id="xoa-mo-ta" class="muted"></p>
+      <p id="xoa-canh-bao" class="note" hidden></p>
+      <p class="muted">Thao tác này không hoàn tác được.</p>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-light" id="xoa-huy">Hủy</button>
+      <button type="submit" class="btn btn-danger">Xóa</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>window.URL_XOA = {{ url_for('.xoa', ma='__MA__') | tojson }};</script>
+<script src="{{ url_for('static', filename='tra_cuu.js') }}"></script>
+{% endblock %}

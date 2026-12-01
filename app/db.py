@@ -62,6 +62,26 @@ def call_proc(name, args=()):
         conn.close()
 
 
+def query_cung_phien(cac_cau):
+    """Chạy nhiều câu SELECT trên CÙNG một kết nối, trả về list kết quả (mỗi phần tử là list dict).
+
+    Dùng khi hàm gán biến phiên (@bien) và cần đọc lại các biến đó ở câu sau.
+    cac_cau: list các cặp (sql, params).
+    """
+    conn = get_connection()
+    try:
+        cur = conn.cursor(dictionary=True)
+        ket_qua = []
+        for sql, params in cac_cau:
+            cur.execute(sql, params or ())
+            ket_qua.append(cur.fetchall())
+        return ket_qua
+    except mysql.connector.Error as e:
+        raise DbError(_thong_bao_loi(e), e.errno) from e
+    finally:
+        conn.close()
+
+
 def call_func(name, args=()):
     """Gọi hàm (FUNCTION) và trả về giá trị."""
     placeholders = ", ".join(["%s"] * len(args))
