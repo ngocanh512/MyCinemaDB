@@ -156,7 +156,7 @@ Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **khôn
 
 | File | Kiểm tra | Kết quả đúng |
 |---|---|---|
-| `test_rang_buoc_ngu_nghia.sql` | Ràng buộc ngữ nghĩa BTL1: mỗi ràng buộc 1 ca hợp lệ (chạy được) + 1 ca vi phạm | **Đúng 23 lỗi**, mỗi lỗi là thông báo ghi ở dòng *Mong đợi* ngay trên câu lệnh đó (VD "Vé đã thanh toán không được hoàn trả.") |
+| `test_rang_buoc_ngu_nghia.sql` | Ràng buộc ngữ nghĩa BTL1: mỗi ràng buộc 1 ca hợp lệ (chạy được) + 1 ca vi phạm. Tự tạo suất SC9701–SC9703, chỉ cần dữ liệu gốc `insert_data.sql` | **Đúng 23 lỗi**, mỗi lỗi là thông báo ghi ở dòng *Mong đợi* ngay trên câu lệnh đó (VD "Vé đã thanh toán không được hoàn trả.") |
 | `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai** |
 | `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | 6 bảng `TongTien`, `TienGiam`, `MaKhuyenMai`, không lỗi (bước 1: HD900 144.500 · HD901 76.500 · HD902 80.750) |
 | Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
