@@ -19,6 +19,7 @@ THE = ["hieu-qua", "cong-suat", "day-ghe"]
 LOAI_GHE = ["Thường", "VIP", "Đôi"]
 GIO_MO = 8 * 60      # 08:00, khớp với hàm fn_TyLeSuDungPhong
 GIO_DONG = 24 * 60
+DOANH_THU_TOI_DA = 2_000_000_000   # p_DoanhThuToiThieu là INT (tối đa ~2,1 tỷ)
 
 
 def _ngay(s):
@@ -26,6 +27,13 @@ def _ngay(s):
         return datetime.date.fromisoformat(s)
     except (TypeError, ValueError):
         return None
+
+
+def _so_nguyen(chuoi):
+    """Chuỗi chỉ gồm chữ số 0-9 -> int, ngược lại None.
+
+    Không dùng str.isdigit(): nó nhận cả ký tự như '²' mà int() lại báo lỗi (trang lỗi 500)."""
+    return int(chuoi) if re.fullmatch(r"[0-9]+", chuoi or "") else None
 
 
 def _phut(t):
@@ -54,10 +62,11 @@ def _hieu_qua(a):
         loi["den_ngay"] = "Đến ngày phải bằng hoặc sau Từ ngày."
     doanh_thu = 0
     if f["doanh_thu"]:
-        if not f["doanh_thu"].isdigit():
+        doanh_thu = _so_nguyen(f["doanh_thu"])
+        if doanh_thu is None:
             loi["doanh_thu"] = "Doanh thu tối thiểu là số nguyên không âm."
-        else:
-            doanh_thu = int(f["doanh_thu"])
+        elif doanh_thu > DOANH_THU_TOI_DA:   # tham số thủ tục kiểu INT
+            loi["doanh_thu"] = "Doanh thu tối thiểu không được vượt quá 2.000.000.000 đ."
     ty_le = 0
     if f["ty_le"]:
         try:
@@ -142,7 +151,8 @@ def _day_ghe(a):
     if da_gui:
         if not f["suat"]:
             loi["suat"] = "Vui lòng chọn suất chiếu."
-        if not (f["so_ghe"].isdigit() and 1 <= int(f["so_ghe"]) <= 10):
+        so_ghe = _so_nguyen(f["so_ghe"])
+        if so_ghe is None or not 1 <= so_ghe <= 10:
             loi["so_ghe"] = "Số ghế phải là số nguyên từ 1 đến 10."
         if f["loai"] not in LOAI_GHE:
             loi["loai"] = "Loại ghế phải là Thường, VIP hoặc Đôi."
