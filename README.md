@@ -174,8 +174,8 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 |---|---|---|
 | 1 | Ô mã đã gợi ý sẵn mã còn trống (VD `SC2442`); đổi thành `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu `0900` | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
 | 2 | Thêm lại đúng `SC9901` | "Mã suất chiếu đã tồn tại." |
-| 3 | Thêm `SC9902` cùng phòng, cùng ngày, 11:10–13:10 | "Các suất cùng phòng phải cách nhau ít nhất 15 phút." |
-| 4 | Giờ kết thúc 10:00 rồi bấm Thêm | Ô giờ kết thúc báo đỏ "Khung giờ chỉ 60 phút…" |
+| 3 | Thêm `SC9902` cùng phòng, cùng ngày, bắt đầu `1110` | Kết thúc tự tính 13:10; "Các suất cùng phòng phải cách nhau ít nhất 15 phút." |
+| 4 | Bắt đầu `2300`, rồi thử gõ vào ô giờ kết thúc | Ô giờ kết thúc chỉ đọc, không gõ được; tự tính 01:00 kèm chữ "qua nửa đêm" |
 | 5 | Ngày `01/01/2025` | Báo đỏ "Thời điểm bắt đầu đã ở trong quá khứ." |
 | 6 | **Sửa** SC2301 (đã bán vé) | Các ô bị khóa, chỉ đổi được quản trị viên; Lưu thành công |
 | 7 | **Xóa** SC2301 | Hộp thoại cảnh báo; bấm Xóa → "Không thể xóa suất chiếu đã phát hành vé." |

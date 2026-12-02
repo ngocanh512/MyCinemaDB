@@ -99,6 +99,11 @@ BEGIN
     IF TIMESTAMPDIFF(MINUTE, v_BatDau, v_KetThuc) < v_ThoiLuong THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khung giờ suất chiếu ngắn hơn thời lượng phim.';
     END IF;
+    -- Chặn khung giờ dài bất thường (VD 21:00 -> 17:55 bị hiểu là sang 17:55 hôm sau).
+    -- Cho phép dư tối đa 30 phút cho quảng cáo / dọn phòng.
+    IF TIMESTAMPDIFF(MINUTE, v_BatDau, v_KetThuc) > v_ThoiLuong + 30 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Khung giờ suất chiếu dài hơn thời lượng phim quá 30 phút.';
+    END IF;
 
     IF EXISTS (
         SELECT 1
@@ -232,6 +237,8 @@ DELIMITER ;
 --     FROM SUAT_CHIEU WHERE MaRap = 'R01' AND MaPhong = 'P01');
 -- CALL sp_ThemSuatChieu('DEMO21MOC', @NgayDemo21, '09:00:00', '11:00:00', '2D', 'Phụ đề', 'PH001', 'R01', 'P01', NULL);
 -- CALL sp_ThemSuatChieu('DEMO21', @NgayDemo21, '11:15:00', '13:15:00', 'IMAX', 'Phụ đề', 'PH001', 'R01', 'P01', NULL);
+-- Ca dự kiến báo lỗi: 21:00 -> 17:55 bị hiểu là sang 17:55 hôm sau, dài hơn phim quá 30 phút.
+-- CALL sp_ThemSuatChieu('DEMO21DAI', @NgayDemo21, '21:00:00', '17:55:00', '2D', 'Phụ đề', 'PH001', 'R01', 'P01', NULL);
 -- Ca dự kiến báo lỗi vì chỉ cách suất mốc 14 phút.
 -- CALL sp_SuaSuatChieu('DEMO21', @NgayDemo21, '11:14:00', '13:14:00', 'IMAX', 'Phụ đề', 'PH001', 'R01', 'P01', NULL);
 -- CALL sp_SuaSuatChieu('DEMO21', @NgayDemo21, '11:30:00', '13:30:00', 'IMAX', 'Phụ đề', 'PH001', 'R01', 'P01', NULL);
