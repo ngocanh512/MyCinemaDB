@@ -132,19 +132,19 @@ Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **khôn
 | `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai**. Trong Workbench, tắt *Stop script execution on errors* để chạy hết |
 | `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | Bảng `TongTien`, `TienGiam`, `MaKhuyenMai` sau từng bước (xem [docs/trigger_tong_tien.md](docs/trigger_tong_tien.md)) |
 | Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
-| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 |
+| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 (các câu `fn_TimDayGheTrong` báo "quá hạn" nếu suất đã qua giờ chiếu) |
 
 ---
 
 ## Kiểm thử ứng dụng
 
-Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nhập kiểu **ngày/tháng/năm**: gõ `08122026` sẽ thành `08/12/2026` (hoặc bấm biểu tượng lịch).
+Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nhập kiểu **ngày/tháng/năm**: gõ `08122026` sẽ thành `08/12/2026` (hoặc bấm biểu tượng lịch). Ô giờ kiểu **24 giờ**: gõ `2130` thành `21:30`, mũi tên lên/xuống để tăng/giảm 5 phút.
 
 ### 3.1 Quản lý suất chiếu — `/suat-chieu/`
 
 | # | Thao tác | Kết quả đúng |
 |---|---|---|
-| 1 | Thêm `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu 09:00 | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
+| 1 | Thêm `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu `0900` | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
 | 2 | Thêm lại đúng `SC9901` | "Mã suất chiếu đã tồn tại." |
 | 3 | Thêm `SC9902` cùng phòng, cùng ngày, 11:10–13:10 | "Các suất cùng phòng phải cách nhau ít nhất 15 phút." |
 | 4 | Giờ kết thúc 10:00 rồi bấm Thêm | Ô giờ kết thúc báo đỏ "Khung giờ chỉ 60 phút…" |
@@ -179,10 +179,12 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 | 4 | Như mục 1 + rạp *Beta Cinemas Trần Quang Khải* | Bò sữa bay 265.000đ, Chị chị em em 3 150.000đ |
 | 5 | Lấp đầy tối thiểu `150` | Ô báo đỏ "phải từ 0 đến 100" |
 | 6 | Công suất phòng: R01, P02, ngày `02/12` → `06/12/2026` | 69,27% · 66,67% · 66,67% · 65,50% · 64,71% |
-| 7 | Tìm dãy ghế: SC2401, 4 ghế Thường | Bắt đầu từ **F03**, sơ đồ tô đỏ F03–F06 |
-| 8 | SC2419 3 Thường · SC2402 3 VIP · SC2433 4 VIP · SC2434 1 Đôi | F04 · "Không còn dãy…" · F07 · F12 |
-| 9 | Suất SC001 (đã chiếu) | "Suất chiếu đã quá hạn để đặt vé" |
+| 7 | Tìm dãy ghế: SC2436 (06/12 08:00), 4 ghế Thường | Bắt đầu từ **F03** (F01, F02 đã bán), sơ đồ tô đỏ F03–F06 |
+| 8 | SC2434 (05/12 17:30): 2 VIP · 4 VIP · 1 Đôi | F09 · "Không còn dãy…" · F12 |
+| 9 | Suất đã qua giờ chiếu (VD SC001, SC2401) | "Suất chiếu đã quá hạn để đặt vé" |
 | 10 | Số ghế `11` | Ô báo đỏ "từ 1 đến 10" |
+
+> Hàm tìm dãy ghế chỉ nhận suất **còn bán vé** (chưa quá 15 phút sau giờ chiếu), nên mục 7–8 chỉ đúng trước giờ chiếu của suất đó. Qua ngày thì chọn một suất khác chưa chiếu.
 
 Thấy kết quả khác bảng trên: ghi lại thao tác + ảnh chụp màn hình rồi báo trong nhóm (hoặc mở *Issue* trên GitHub).
 

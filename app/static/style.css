@@ -418,7 +418,8 @@ input[type=number]:focus { outline: none; border-color: var(--gold); box-shadow:
 .legend .seat-cell { width: 18px; height: 16px; border-radius: 4px; }
 
 /* ô ngày kiểu Việt Nam dd/mm/yyyy (static/chung.js) */
-.date-wrap { position: relative; }
+.date-wrap, .time-wrap { position: relative; }
+.time-wrap input[type=text] { letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .date-wrap input[type=text] { padding-right: 42px; letter-spacing: .5px; }
 .date-btn {
   position: absolute; top: 50%; right: 6px; transform: translateY(-50%);

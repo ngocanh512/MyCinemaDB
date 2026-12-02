@@ -61,6 +61,7 @@
     const ketThucSomNhat = Math.ceil((phut(elBd.value) + p.ThoiLuong) / 5) * 5;
     if (tuDienGioKt && !D.khoa && (!elKt.value || elKt.value === gioKtTuDong)) {
       elKt.value = gioKtTuDong = hhmm(ketThucSomNhat);
+      elKt.dispatchEvent(new Event("change"));   // để ô giờ 24h (chung.js) hiện giá trị mới
     }
     const khung = thoiLuongKhung();
     hintGio.textContent = `Kết thúc sớm nhất ${hhmm(ketThucSomNhat)}` +
