@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ tieu_de }}{% endblock %}
+{% block content %}
+<section class="error-page">
+  <div class="error-code">{{ ma }}</div>
+  <h1>{{ tieu_de }}</h1>
+  <p class="subtitle">{{ mo_ta }}</p>
+  <div class="form-buttons" style="justify-content:center">
+    <a class="btn btn-primary" href="{{ url_for('suat_chieu.danh_sach') }}">Về trang Quản lý suất chiếu</a>
+    <a class="btn btn-light" href="{{ url_for('tra_cuu.danh_sach') }}">Tra cứu</a>
+  </div>
+</section>
+{% endblock %}

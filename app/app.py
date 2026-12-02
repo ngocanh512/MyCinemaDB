@@ -7,7 +7,7 @@ Mỗi phần giao diện là một blueprint trong thư mục routes/:
   - 3.2 (Vũ):   routes/tra_cuu.py     -> /tra-cuu     danh sách từ sp_TimKiemSuatChieu, sửa/xóa từ danh sách
   - 3.3 (Tuấn): routes/thong_ke.py    -> /thong-ke    sp_ThongKeHieuQuaPhim, fn_TyLeSuDungPhong, fn_TimDayGheTrong
 """
-from flask import Flask, redirect, url_for
+from flask import Flask, redirect, render_template, url_for
 
 import config
 import db
@@ -34,6 +34,18 @@ def gio_gia_lap():
         return {"gio_gia_lap": None}
     ngay, _, gio = config.FAKE_NOW.partition(" ")
     return {"gio_gia_lap": f"{'/'.join(reversed(ngay.split('-')))} {gio[:5]}"}
+
+
+@app.errorhandler(404)
+def khong_tim_thay(_):
+    return render_template("loi.html", ma=404, tieu_de="Không tìm thấy trang",
+                           mo_ta="Đường dẫn này không tồn tại. Chọn một trang trên thanh menu."), 404
+
+
+@app.errorhandler(500)
+def loi_may_chu(_):
+    return render_template("loi.html", ma=500, tieu_de="Có lỗi xảy ra",
+                           mo_ta="Máy chủ gặp lỗi khi xử lý yêu cầu. Thử lại, hoặc xem thông báo trong cửa sổ đang chạy py app.py."), 500
 
 
 @app.route("/")

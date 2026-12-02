@@ -181,3 +181,35 @@
     if (goc.form) goc.form.addEventListener("reset", () => setTimeout(() => { o.value = (goc.value || "").slice(0, 5); }, 0));
   });
 })();
+
+// ---------------------------------------------------------------------------
+// Nút × để đóng thông báo; khóa nút gửi khi form đang được gửi (tránh bấm 2 lần).
+(function () {
+  document.querySelectorAll(".alert").forEach((a) => {
+    const nut = document.createElement("button");
+    nut.type = "button";
+    nut.className = "alert-close";
+    nut.setAttribute("aria-label", "Đóng thông báo");
+    nut.textContent = "×";
+    nut.addEventListener("click", () => a.remove());
+    a.appendChild(nut);
+  });
+
+  // Lắng nghe ở document: chạy SAU phần kiểm tra dữ liệu của từng trang,
+  // nên chỉ khóa nút khi form thật sự được gửi đi.
+  document.addEventListener("submit", (e) => {
+    if (e.defaultPrevented) return;
+    e.target.querySelectorAll('button[type="submit"]').forEach((b) => {
+      b.dataset.nhan = b.textContent;
+      b.textContent = "Đang xử lý…";
+      setTimeout(() => { b.disabled = true; }, 0);
+    });
+  });
+  // Quay lại bằng nút Back của trình duyệt: mở khóa nút
+  window.addEventListener("pageshow", () => {
+    document.querySelectorAll('button[type="submit"][disabled]').forEach((b) => {
+      b.disabled = false;
+      if (b.dataset.nhan) b.textContent = b.dataset.nhan;
+    });
+  });
+})();

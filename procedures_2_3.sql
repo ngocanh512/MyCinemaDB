@@ -238,6 +238,10 @@ DELIMITER ;
 --   (từ khóa, mã rạp, mã thể loại, từ ngày, đến ngày, định dạng, tuổi khách, chỉ còn ghế)
 -- =====================================================================
 
+-- Cố định "thời điểm hiện tại" của phiên MySQL để cột TrangThai ra giống báo cáo
+-- (xem README, mục Giả lập giờ khi demo). Về giờ thật: SET TIMESTAMP = DEFAULT;
+SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');
+
 -- ---- Thủ tục 1 ----
 -- Dữ liệu minh họa: demo_data_2_3.sql (suất chiếu 08/12 - 10/12/2026)
 -- (a) Lịch chiếu 08/12 - 10/12: kèm thể loại, ghế trống, trạng thái

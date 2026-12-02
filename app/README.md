@@ -53,12 +53,14 @@ app/
 │   ├── tra_cuu.py      # 3.2
 │   └── thong_ke.py     # 3.3
 ├── templates/
-│   ├── base.html       # khung chung: thanh menu, thông báo
+│   ├── base.html       # khung chung: thanh menu, thông báo, chân trang
+│   ├── loi.html        # trang báo lỗi 404 / 500
 │   ├── suat_chieu.html # 3.1
 │   ├── tra_cuu.html    # 3.2
 │   └── thong_ke.html   # 3.3
 └── static/
-    ├── style.css       # giao diện dùng chung
+    ├── style.css       # giao diện dùng chung (tự co theo màn hình điện thoại / máy tính bảng)
+    ├── chung.js        # dùng chung: ô ngày dd/mm/yyyy, ô giờ 24h, nút đóng thông báo, chống bấm gửi 2 lần
     ├── suat_chieu.js   # 3.1: kiểm tra dữ liệu, gợi ý giờ kết thúc
     ├── tra_cuu.js      # 3.2: kiểm tra bộ lọc, sắp xếp theo cột, hộp thoại xóa
     ├── thong_ke.js     # 3.3: lọc phòng theo rạp, kiểm tra dữ liệu

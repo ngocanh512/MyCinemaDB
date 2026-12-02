@@ -146,7 +146,7 @@ def _cong_suat(a):
 def _day_ghe(a):
     f = {"suat": (a.get("suat") or "").strip(), "so_ghe": (a.get("so_ghe") or "").strip(),
          "loai": (a.get("loai") or "Thường").strip()}
-    da_gui = "suat" in a
+    da_gui = "suat" in a and "so_ghe" in a   # chỉ có ?suat=... (từ trang Tra cứu) -> chỉ xem sơ đồ ghế
     loi, kq, thong_bao = {}, None, None
     if da_gui:
         if not f["suat"]:

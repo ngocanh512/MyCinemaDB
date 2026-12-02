@@ -27,7 +27,7 @@
     </nav>
     {% if gio_gia_lap %}
       <span class="clock-badge" title="Các thủ tục, hàm MySQL đang tính giờ hiện tại là thời điểm này (đặt trong app/config.py, FAKE_NOW)">
-        ⏱ Giờ giả lập: {{ gio_gia_lap }}
+        ⏱ <span class="clock-label">Giờ giả lập: </span>{{ gio_gia_lap }}
       </span>
     {% endif %}
   </header>
@@ -40,6 +40,11 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="footer">
+    <span><strong>Happy Cinema</strong> · Ứng dụng minh họa Bài tập lớn 2 – Hệ cơ sở dữ liệu</span>
+    <span>Nhóm 02 – Lớp L10 · MySQL <code>myCinemaDB</code></span>
+  </footer>
 
   <script src="{{ url_for('static', filename='chung.js') }}"></script>
   {% block scripts %}{% endblock %}

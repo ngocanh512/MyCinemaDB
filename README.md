@@ -172,7 +172,7 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 
 | # | Thao tác | Kết quả đúng |
 |---|---|---|
-| 1 | Thêm `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu `0900` | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
+| 1 | Ô mã đã gợi ý sẵn mã còn trống (VD `SC2442`); đổi thành `SC9901`, phim *Chị chị em em 3*, rạp R04, phòng P04, ngày `20/12/2026`, bắt đầu `0900` | Giờ kết thúc tự điền 11:00; "Đã thêm suất chiếu SC9901" |
 | 2 | Thêm lại đúng `SC9901` | "Mã suất chiếu đã tồn tại." |
 | 3 | Thêm `SC9902` cùng phòng, cùng ngày, 11:10–13:10 | "Các suất cùng phòng phải cách nhau ít nhất 15 phút." |
 | 4 | Giờ kết thúc 10:00 rồi bấm Thêm | Ô giờ kết thúc báo đỏ "Khung giờ chỉ 60 phút…" |
@@ -196,6 +196,7 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 | 9 | **Sửa** một dòng → đổi quản trị viên → Lưu | Quay về đúng danh sách đang lọc |
 | 10 | **+ Thêm suất chiếu** → thêm → Lưu | Quay về danh sách tra cứu |
 | 11 | **Xóa** SC2302 | "Không thể xóa suất chiếu đã phát hành vé." |
+| 12 | Bấm **Ghế** ở dòng SC2302 | Mở thẻ *Tìm dãy ghế trống* của trang Thống kê với sơ đồ ghế SC2302 (3 ghế đều đã bán) |
 
 ### 3.3 Thống kê — `/thong-ke/`
 

@@ -119,6 +119,8 @@
           <td data-v="{{ s.TrangThai }}"><span class="status {{ nhan_trang_thai.get(s.TrangThai, '') }}">{{ s.TrangThai }}</span></td>
           <td>
             <div class="actions">
+              <a class="btn btn-light btn-sm" title="Xem sơ đồ ghế của suất này"
+                 href="{{ url_for('thong_ke.trang', the='day-ghe', suat=s.MaSuatChieu) }}">Ghế</a>
               <a class="btn btn-light btn-sm" href="{{ url_for('suat_chieu.danh_sach', sua=s.MaSuatChieu, tiep=trang_nay) }}">Sửa</a>
               <button type="button" class="btn btn-danger-light btn-sm js-xoa"
                       data-ma="{{ s.MaSuatChieu }}" data-so-ve="{{ ve }}"
