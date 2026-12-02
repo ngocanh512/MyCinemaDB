@@ -47,10 +47,14 @@ def _doc_bo_loc(args):
 
     tuoi = None
     if f["tuoi"]:
-        if not f["tuoi"].isdigit() or not 0 <= int(f["tuoi"]) <= 120:
-            loi["tuoi"] = "Tuổi phải là số nguyên từ 0 đến 120."
+        try:
+            tuoi_nhap = int(f["tuoi"]) if f["tuoi"].isdigit() else -1
+        except ValueError:
+            tuoi_nhap = -1
+        if 0 <= tuoi_nhap <= 120:
+            tuoi = tuoi_nhap
         else:
-            tuoi = int(f["tuoi"])
+            loi["tuoi"] = "Tuổi phải là số nguyên từ 0 đến 120."
 
     if f["dinh_dang"] and f["dinh_dang"] not in DINH_DANG:
         loi["dinh_dang"] = "Định dạng phải là 2D, 3D hoặc IMAX."
