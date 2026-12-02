@@ -1,4 +1,5 @@
 USE myCinemaDB;
+SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');  -- giả lập giờ (README)
 
 START TRANSACTION;
 
@@ -48,14 +49,14 @@ VALUES
  
 
 -- CASE 4: Thêm vào phòng khác R02-P02.
--- SC002 kết thúc 13:15, SC2204 bắt đầu 13:30.
+-- SC002 kết thúc 13:15, SC2204 chiếu 13:30-15:05 (phim PH003 dài 95 phút).
 -- Mong đợi: INSERT thành công.
 
 INSERT INTO SUAT_CHIEU
     (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
      HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
 VALUES
-('SC2204', '2026-12-01', '13:30:00', '15:00:00',
+('SC2204', '2026-12-01', '13:30:00', '15:05:00',
  '2D', 'Phụ đề', 'PH003', 'R02', 'P02', 'NV002');
 
 
@@ -73,7 +74,7 @@ VALUES
 
 -- CASE 6: Thêm hai suất chiếu liên tiếp qua đêm.
 -- SC2206 kết thúc 23:00 ngày 06/12.
--- SC2207 bắt đầu 23:15 ngày 06/12.
+-- SC2207 chiếu 23:15 ngày 06/12 đến 01:05 ngày 07/12 (phim PH004 dài 110 phút).
 -- Mong đợi: Cả hai INSERT thành công.
 
 INSERT INTO SUAT_CHIEU
@@ -87,7 +88,7 @@ INSERT INTO SUAT_CHIEU
     (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
      HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
 VALUES
-('SC2207', '2026-12-06', '23:15:00', '01:00:00',
+('SC2207', '2026-12-06', '23:15:00', '01:05:00',
  '2D', 'Phụ đề', 'PH004', 'R01', 'P01', 'NV001');
 
 
@@ -100,7 +101,7 @@ INSERT INTO SUAT_CHIEU
     (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
      HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
 VALUES
-('SC2208', '2026-12-01', '16:10:00', '18:00:00',
+('SC2208', '2026-12-01', '16:10:00', '18:10:00',
  '2D', 'Phụ đề', 'PH001', 'R01', 'P01', 'NV001');
 
 
@@ -117,27 +118,27 @@ VALUES
 
 
 -- CASE 3: Thêm suất chiếu bị trùng thời gian với SC001.
--- SC2210 chiếu 08:50-09:30, trong khi SC001 bắt đầu 09:00.
+-- SC2210 chiếu 08:50-10:25, trong khi SC001 bắt đầu 09:00.
 -- Mong đợi: Bị trigger chặn.
 
 INSERT INTO SUAT_CHIEU
     (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
      HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
 VALUES
-('SC2210', '2026-12-01', '08:50:00', '09:30:00',
+('SC2210', '2026-12-01', '08:50:00', '10:25:00',
  '2D', 'Phụ đề', 'PH003', 'R01', 'P01', 'NV001');
 
 
 -- CASE 4: Thêm sau SC2207 qua đêm nhưng chỉ cách 5 phút.
--- SC2207 kết thúc 01:00 ngày 07/12.
--- SC2211 bắt đầu 01:05 ngày 07/12.
+-- SC2207 kết thúc 01:05 ngày 07/12.
+-- SC2211 bắt đầu 01:10 ngày 07/12.
 -- Mong đợi: Bị trigger chặn.
 
 INSERT INTO SUAT_CHIEU
     (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
      HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
 VALUES
-('SC2211', '2026-12-07', '01:05:00', '03:00:00',
+('SC2211', '2026-12-07', '01:10:00', '03:05:00',
  '2D', 'Phụ đề', 'PH004', 'R01', 'P01', 'NV001');
 
 
@@ -165,21 +166,35 @@ ROLLBACK TO SAVEPOINT sp_insert;
 
 SAVEPOINT sp_update;
 
+-- Chuẩn bị: 3 suất CHƯA bán vé ở R01-P01 ngày 03/12/2026 để thử UPDATE.
+-- (Ràng buộc 21: suất đã phát hành vé chỉ được đổi mã quản lý, nên không
+--  dùng SC001, SC003-SC007 để đổi giờ / phòng.)
+-- SC2213: 09:00-11:00 (PH001, 120 phút)
+-- SC2214: 11:30-13:15 (PH002, 105 phút)
+-- SC2215: 14:00-15:35 (PH003, 95 phút)
+
+INSERT INTO SUAT_CHIEU
+    (MaSuatChieu, NgayChieu, GioBatDau, GioKetThuc, DinhDang,
+     HinhThucNgonNgu, MaPhim, MaRap, MaPhong, MaQuanLy)
+VALUES
+('SC2213', '2026-12-03', '09:00:00', '11:00:00', '2D', 'Phụ đề', 'PH001', 'R01', 'P01', 'NV001'),
+('SC2214', '2026-12-03', '11:30:00', '13:15:00', '2D', 'Phụ đề', 'PH002', 'R01', 'P01', 'NV001'),
+('SC2215', '2026-12-03', '14:00:00', '15:35:00', '2D', 'Phụ đề', 'PH003', 'R01', 'P01', 'NV001');
+
 -- 1. CÁC TRƯỜNG HỢP UPDATE HỢP LỆ
 
--- CASE 1: Thay đổi giờ chiếu của SC001.
--- SC001 chuyển thành 09:15-11:15.
+-- CASE 1: Thay đổi giờ chiếu của SC2213.
+-- SC2213 chuyển thành 09:15-11:15; SC2214 bắt đầu 11:30, cách đúng 15 phút.
 -- Mong đợi: UPDATE thành công.
 
 UPDATE SUAT_CHIEU
 SET GioBatDau = '09:15:00',
     GioKetThuc = '11:15:00'
-WHERE MaSuatChieu = 'SC001';
+WHERE MaSuatChieu = 'SC2213';
 
 
--- CASE 2: Chuyển SC002 sang phòng R01-P01.
--- SC001 kết thúc 11:15, SC002 bắt đầu 11:30.
--- Khoảng cách đúng 15 phút.
+-- CASE 2: Chuyển SC002 (chưa có vé) sang phòng R01-P01 ngày 01/12.
+-- SC001 kết thúc 11:00, SC002 bắt đầu 11:30, cách 30 phút.
 -- Mong đợi: UPDATE thành công.
 
 UPDATE SUAT_CHIEU
@@ -188,56 +203,53 @@ SET MaRap = 'R01',
 WHERE MaSuatChieu = 'SC002';
 
 
--- CASE 3: Thay đổi ngày chiếu của SC004.
--- Chuyển SC004 sang ngày 02/12/2026.
+-- CASE 3: Thay đổi ngày chiếu của SC2215.
+-- Chuyển SC2215 sang ngày 04/12/2026 (phòng R01-P01 ngày 04/12 còn trống).
 -- Mong đợi: UPDATE thành công.
 
 UPDATE SUAT_CHIEU
-SET NgayChieu = '2026-12-02'
-WHERE MaSuatChieu = 'SC004';
+SET NgayChieu = '2026-12-04'
+WHERE MaSuatChieu = 'SC2215';
 
 
--- CASE 4: Đổi giờ SC005 trong cùng phòng R05-P05 thành 20:30-22:25.
--- Phòng R05-P05 ngày 01/12 không có suất nào khác.
+-- CASE 4: SC001 đã bán vé, chỉ đổi mã quản lý NV001 -> NV002.
+-- Giờ chiếu không đổi nên trigger không phát hiện trùng lịch.
 -- Mong đợi: UPDATE thành công.
 
 UPDATE SUAT_CHIEU
-SET GioBatDau = '20:30:00',
-    GioKetThuc = '22:25:00'
-WHERE MaSuatChieu = 'SC005';
+SET MaQuanLy = 'NV002'
+WHERE MaSuatChieu = 'SC001';
 
 
 -- 2. CÁC TRƯỜNG HỢP UPDATE KHÔNG HỢP LỆ
 
--- CASE 1: Cập nhật giờ kết thúc SC001 thành 11:20.
--- SC002 bắt đầu 11:30, khoảng cách chỉ còn 10 phút.
+-- CASE 1: Cập nhật giờ kết thúc SC2213 thành 11:20.
+-- SC2214 bắt đầu 11:30, khoảng cách chỉ còn 10 phút.
 -- Mong đợi: Bị trigger chặn.
 
 UPDATE SUAT_CHIEU
 SET GioKetThuc = '11:20:00'
-WHERE MaSuatChieu = 'SC001';
+WHERE MaSuatChieu = 'SC2213';
 
 
--- CASE 2: Cập nhật giờ bắt đầu SC002 thành 11:20.
--- SC001 kết thúc 11:15, khoảng cách chỉ còn 5 phút.
+-- CASE 2: Cập nhật giờ bắt đầu SC2214 thành 11:20.
+-- SC2213 kết thúc 11:15, khoảng cách chỉ còn 5 phút.
 -- Mong đợi: Bị trigger chặn.
 
 UPDATE SUAT_CHIEU
 SET GioBatDau = '11:20:00'
-WHERE MaSuatChieu = 'SC002';
+WHERE MaSuatChieu = 'SC2214';
 
 
--- CASE 3: Chuyển SC004 sang phòng R01-P01 và thay đổi thời gian suất chiếu thành 12:00-13:00.
--- SC004 chiếu 12:00-13:00, bị trùng thời gian với SC002.
+-- CASE 3: Đưa SC2215 về lại ngày 03/12 và đổi giờ thành 12:00-13:35.
+-- SC2215 bị trùng thời gian với SC2214 (11:30-13:15).
 -- Mong đợi: Bị trigger chặn.
 
 UPDATE SUAT_CHIEU
-SET NgayChieu = '2026-12-01',
+SET NgayChieu = '2026-12-03',
     GioBatDau = '12:00:00',
-    GioKetThuc = '13:00:00',
-    MaRap = 'R01',
-    MaPhong = 'P01'
-WHERE MaSuatChieu = 'SC004';
+    GioKetThuc = '13:35:00'
+WHERE MaSuatChieu = 'SC2215';
 
 
 -- CASE 4: Chuyển SC002 (chưa có vé) sang phòng R03-P03, chiếu 15:40-17:25.

@@ -18,7 +18,7 @@ Bài tập lớn 2 môn **Hệ cơ sở dữ liệu**: CSDL quản lý chuỗi r
 
 | Phần | Nội dung | Người làm | File |
 |---|---|---|---|
-| 1.1 | Tạo bảng, khóa, ràng buộc | Ánh, Nhi | `myCinemaDB.sql` |
+| 1.1 | Tạo bảng, khóa, ràng buộc (CHECK + trigger cho ràng buộc ngữ nghĩa BTL1) | Ánh, Nhi | `myCinemaDB.sql`, `rang_buoc_ngu_nghia.sql`, `test_rang_buoc_ngu_nghia.sql` |
 | 1.2 | Dữ liệu mẫu (≥ 5 dòng mỗi bảng) | Ánh, Nhi | `insert_data.sql` |
 | 2.1 | Thủ tục thêm / sửa / xóa `SUAT_CHIEU` | Vũ | `procedures_suat_chieu.sql` |
 | 2.2.1 | Trigger: suất cùng phòng cách nhau ≥ 15 phút | Ánh | `Trigger_2.2.1.sql`, `Test_trigger_2.2.1.sql` |
@@ -37,6 +37,7 @@ Bài tập lớn 2 môn **Hệ cơ sở dữ liệu**: CSDL quản lý chuỗi r
 MyCinemaDB/
 ├── myCinemaDB.sql              # 1.1 tạo CSDL, bảng, ràng buộc
 ├── trigger_tong_tien.sql       # 2.2.2 thủ tục TinhLaiTongTien + 6 trigger
+├── rang_buoc_ngu_nghia.sql     # 1.1 trigger cho các ràng buộc ngữ nghĩa BTL1 (RB2–5, 7, 11–15, 18, 19, 21–26)
 ├── insert_data.sql             # 1.2 dữ liệu mẫu
 ├── Trigger_2.2.1.sql           # 2.2.1 trigger INSERT/UPDATE trên SUAT_CHIEU
 ├── procedures_suat_chieu.sql   # 2.1 sp_ThemSuatChieu / sp_SuaSuatChieu / sp_XoaSuatChieu
@@ -45,6 +46,7 @@ MyCinemaDB/
 ├── demo_data_2_3.sql           # dữ liệu minh họa cho 2.3 (08–10/12)
 ├── procedures_2_3.sql          # 2.3 hai thủ tục + câu CALL minh họa
 ├── test_trigger.sql            # test 2.2.2 (chạy trong transaction, ROLLBACK)
+├── test_rang_buoc_ngu_nghia.sql # test 1.1: mỗi ràng buộc 1 ca hợp lệ + 1 ca vi phạm (ROLLBACK)
 ├── Test_trigger_2.2.1.sql      # test 2.2.1 (chạy trong transaction, ROLLBACK)
 ├── docs/
 │   └── trigger_tong_tien.md    # giải thích trigger tổng tiền và bảng dữ liệu mẫu
@@ -91,10 +93,10 @@ notepad config_local.py
 py nap_csdl.py
 ```
 
-Script **xóa** `myCinemaDB` hiện có rồi chạy 9 file `.sql` theo đúng thứ tự (gõ `y` để xác nhận). Kết quả đúng:
+Script **xóa** `myCinemaDB` hiện có rồi chạy 10 file `.sql` theo đúng thứ tự (gõ `y` để xác nhận). Kết quả đúng:
 
 ```
-Xong: SuatChieu = 44, Ve = 55, HoaDon = 29, TriggerSo = 8, ThuTucHam = 9
+Xong: SuatChieu = 44, Ve = 55, HoaDon = 29, TriggerSo = 25, ThuTucHam = 10
 ```
 
 <details>
@@ -110,13 +112,14 @@ rồi mở và chạy (⚡) lần lượt:
 
 1. `myCinemaDB.sql`
 2. `trigger_tong_tien.sql`
-3. `insert_data.sql`
-4. `Trigger_2.2.1.sql`
-5. `procedures_suat_chieu.sql`
-6. `demo_data_2.4.sql`
-7. `2.4_funtion.sql`
-8. `demo_data_2_3.sql`
-9. `procedures_2_3.sql`
+3. `rang_buoc_ngu_nghia.sql`
+4. `insert_data.sql`
+5. `Trigger_2.2.1.sql`
+6. `procedures_suat_chieu.sql`
+7. `demo_data_2.4.sql`
+8. `2.4_funtion.sql`
+9. `demo_data_2_3.sql`
+10. `procedures_2_3.sql`
 
 </details>
 
@@ -149,14 +152,15 @@ Dữ liệu minh họa 2.3 và 2.4 có ngày cố định (02/12 – 10/12/2026)
 
 ## Kiểm thử phần SQL
 
-Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **không làm thay đổi dữ liệu**. Chạy trong Workbench thì chạy dòng `SET TIMESTAMP` ở mục [Giả lập giờ khi demo](#giả-lập-giờ-khi-demo) trước.
+Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **không làm thay đổi dữ liệu**. Trong Workbench, bật nút *Toggle whether execution of SQL script should continue after failed statements* trước khi chạy các file có ca cố ý sai. Chạy trong Workbench thì chạy dòng `SET TIMESTAMP` ở mục [Giả lập giờ khi demo](#giả-lập-giờ-khi-demo) trước.
 
 | File | Kiểm tra | Kết quả đúng |
 |---|---|---|
-| `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai**. Trong Workbench, tắt *Stop script execution on errors* để chạy hết |
-| `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | Bảng `TongTien`, `TienGiam`, `MaKhuyenMai` sau từng bước (xem [docs/trigger_tong_tien.md](docs/trigger_tong_tien.md)) |
+| `test_rang_buoc_ngu_nghia.sql` | Ràng buộc ngữ nghĩa BTL1: mỗi ràng buộc 1 ca hợp lệ (chạy được) + 1 ca vi phạm | **Đúng 23 lỗi**, mỗi lỗi là thông báo ghi ở dòng *Mong đợi* ngay trên câu lệnh đó (VD "Vé đã thanh toán không được hoàn trả.") |
+| `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai** |
+| `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | 6 bảng `TongTien`, `TienGiam`, `MaKhuyenMai`, không lỗi (bước 1: HD900 144.500 · HD901 76.500 · HD902 80.750) |
 | Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
-| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 |
+| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong` (câu `fn_TimDayGheTrong` đang để trong comment) | 69.27 · 66.67 · 66.67 · 65.50 · 64.71; bỏ comment phần tìm dãy ghế → F03 · F04 · NULL · F07 · F12 |
 
 ---
 

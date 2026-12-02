@@ -21,6 +21,7 @@ import config
 THU_TU = [
     "myCinemaDB.sql",            # 1.1 bảng + ràng buộc
     "trigger_tong_tien.sql",     # 2.2.2 trigger tổng tiền (Nhi)
+    "rang_buoc_ngu_nghia.sql",   # 1.1 trigger cho các ràng buộc ngữ nghĩa BTL1
     "insert_data.sql",           # 1.2 dữ liệu mẫu
     "Trigger_2.2.1.sql",         # 2.2.1 trigger RB1 (Ánh)
     "procedures_suat_chieu.sql", # 2.1 thêm/sửa/xóa suất chiếu (Vũ)
