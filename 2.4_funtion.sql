@@ -359,11 +359,11 @@ SELECT 'R01' AS MaRap, 'P02' AS MaPhong, DATE '2026-12-06' AS Ngay, fn_TyLeSuDun
 -- Hàm tìm dãy ghế trống (Demo)
 -- =====================================================================
 
-SELECT c.MaSuatChieu, fn_TimDayGheTrong(c.MaSuatChieu, c.SoGhe, c.LoaiGhe) AS MaGheDauDay, c.SoGhe, c.LoaiGhe
-FROM (SELECT 1 AS STT, 'SC2401' AS MaSuatChieu, 4 AS SoGhe, 'Thường' AS LoaiGhe
-      UNION ALL SELECT 2, 'SC2419', 3, 'Thường'
-      UNION ALL SELECT 3, 'SC2402', 3, 'VIP'
-      UNION ALL SELECT 4, 'SC2433', 4, 'VIP'
-      UNION ALL SELECT 5, 'SC2434', 1, 'Đôi') c
-ORDER BY c.STT;
+-- SELECT c.MaSuatChieu, fn_TimDayGheTrong(c.MaSuatChieu, c.SoGhe, c.LoaiGhe) AS MaGheDauDay, c.SoGhe, c.LoaiGhe
+-- FROM (SELECT 1 AS STT, 'SC2401' AS MaSuatChieu, 4 AS SoGhe, 'Thường' AS LoaiGhe
+--       UNION ALL SELECT 2, 'SC2419', 3, 'Thường'
+--       UNION ALL SELECT 3, 'SC2402', 3, 'VIP'
+--       UNION ALL SELECT 4, 'SC2433', 4, 'VIP'
+--       UNION ALL SELECT 5, 'SC2434', 1, 'Đôi') c
+-- ORDER BY c.STT;
 
