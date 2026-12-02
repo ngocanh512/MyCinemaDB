@@ -25,6 +25,11 @@
       <a href="{{ url_for('thong_ke.trang') }}"
          class="{{ 'active' if request.blueprint == 'thong_ke' }}">Thống kê</a>
     </nav>
+    {% if gio_gia_lap %}
+      <span class="clock-badge" title="Các thủ tục, hàm MySQL đang tính giờ hiện tại là thời điểm này (đặt trong app/config.py, FAKE_NOW)">
+        ⏱ Giờ giả lập: {{ gio_gia_lap }}
+      </span>
+    {% endif %}
   </header>
 
   <main class="container">

@@ -31,6 +31,11 @@ THU_TU = [
 ]
 THU_MUC_SQL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+# Giả lập giờ (xem config.py): chèn vào đầu mỗi file để NOW() của phiên nạp là FAKE_NOW,
+# nhờ đó các câu minh họa cuối file 2.3 / 2.4 không báo "quá hạn".
+TIEN_TO = (f"SET TIMESTAMP = UNIX_TIMESTAMP('{config.FAKE_NOW}');\n".encode()
+           if config.FAKE_NOW else b"")
+
 
 def tim_mysql():
     ung_vien = [getattr(config, "MYSQL_EXE", None), shutil.which("mysql")]
@@ -53,6 +58,7 @@ def main():
 
     print(f"MySQL: {config.DB_USER}@{config.DB_HOST}:{config.DB_PORT}  ({mysql})")
     print(f"Sẽ XÓA và tạo lại CSDL '{config.DB_NAME}' từ {len(THU_TU)} file .sql.")
+    print(f"Giờ giả lập cho MySQL: {config.FAKE_NOW}" if config.FAKE_NOW else "Dùng giờ thật (FAKE_NOW = None).")
     if "--yes" not in sys.argv and input("Gõ y rồi Enter để tiếp tục: ").strip().lower() != "y":
         sys.exit("Đã hủy.")
 
@@ -65,7 +71,7 @@ def main():
     lenh = [mysql, f"--defaults-extra-file={tep_cau_hinh}"]
 
     def chay(ten, du_lieu):
-        kq = subprocess.run(lenh, input=du_lieu, capture_output=True)
+        kq = subprocess.run(lenh, input=TIEN_TO + du_lieu, capture_output=True)
         loi = kq.stderr.decode("utf-8", "replace").strip()
         if kq.returncode != 0:
             print(f"  LỖI  {ten}\n{loi}")

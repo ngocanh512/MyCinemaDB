@@ -18,7 +18,7 @@ class DbError(Exception):
 
 def get_connection():
     try:
-        return mysql.connector.connect(
+        conn = mysql.connector.connect(
             host=config.DB_HOST,
             port=config.DB_PORT,
             user=config.DB_USER,
@@ -30,6 +30,11 @@ def get_connection():
         )
     except mysql.connector.Error as e:
         raise DbError(_thong_bao_ket_noi(e), e.errno) from e
+    if config.FAKE_NOW:  # giả lập giờ cho riêng phiên này: NOW(), CURRENT_DATE()... trả về FAKE_NOW
+        cur = conn.cursor()
+        cur.execute("SET TIMESTAMP = UNIX_TIMESTAMP(%s)", (config.FAKE_NOW,))
+        cur.close()
+    return conn
 
 
 def query(sql, params=None):

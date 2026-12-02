@@ -27,6 +27,15 @@ app.jinja_env.filters["gio"] = db.time_to_str
 app.jinja_env.filters["ngay"] = db.date_to_str
 
 
+@app.context_processor
+def gio_gia_lap():
+    """Cho base.html biết đang giả lập giờ để hiện nhãn trên thanh menu."""
+    if not config.FAKE_NOW:
+        return {"gio_gia_lap": None}
+    ngay, _, gio = config.FAKE_NOW.partition(" ")
+    return {"gio_gia_lap": f"{'/'.join(reversed(ngay.split('-')))} {gio[:5]}"}
+
+
 @app.route("/")
 def trang_chu():
     return redirect(url_for("suat_chieu.danh_sach"))

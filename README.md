@@ -5,6 +5,7 @@ Bài tập lớn 2 môn **Hệ cơ sở dữ liệu**: CSDL quản lý chuỗi r
 - [Phân công](#phân-công)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Cài đặt và chạy](#cài-đặt-và-chạy)
+- [Giả lập giờ khi demo](#giả-lập-giờ-khi-demo)
 - [Kiểm thử phần SQL](#kiểm-thử-phần-sql)
 - [Kiểm thử ứng dụng](#kiểm-thử-ứng-dụng)
 - [Quy trình làm việc với Git](#quy-trình-làm-việc-với-git)
@@ -99,7 +100,13 @@ Xong: SuatChieu = 44, Ve = 55, HoaDon = 29, TriggerSo = 8, ThuTucHam = 9
 <details>
 <summary>Nạp bằng MySQL Workbench thay vì script</summary>
 
-Xóa schema `myCinemaDB` (nếu có), rồi mở và chạy (⚡) lần lượt:
+Xóa schema `myCinemaDB` (nếu có). Trong **cùng một tab**, chạy trước dòng giả lập giờ (xem mục [Giả lập giờ khi demo](#giả-lập-giờ-khi-demo)):
+
+```sql
+SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');
+```
+
+rồi mở và chạy (⚡) lần lượt:
 
 1. `myCinemaDB.sql`
 2. `trigger_tong_tien.sql`
@@ -123,16 +130,33 @@ Mở <http://127.0.0.1:5000>. Giữ cửa sổ PowerShell trong lúc dùng; **Ct
 
 ---
 
+## Giả lập giờ khi demo
+
+Dữ liệu minh họa 2.3 và 2.4 có ngày cố định (02/12 – 10/12/2026), còn các thủ tục và hàm dùng `NOW()` (VD `fn_TimDayGheTrong` không cho đặt vé khi suất đã qua giờ chiếu 15 phút). Để demo cho ra kết quả lặp lại được, nhóm **cố định thời điểm hiện tại của MySQL là 07:00 ngày 02/12/2026** bằng lệnh `SET TIMESTAMP`.
+
+- Lệnh này chỉ áp dụng cho **phiên kết nối MySQL** đã chạy nó: không đổi giờ Windows, không sửa dữ liệu, không ảnh hưởng kết nối khác.
+- `nap_csdl.py` và ứng dụng web **tự giả lập** (giá trị `FAKE_NOW` trong `app/config.py`); thanh menu hiện nhãn **⏱ Giờ giả lập: 02/12/2026 07:00**.
+- Chạy CALL / SELECT trong **Workbench** thì chạy dòng sau trước, trong đúng tab đó (mở tab mới hoặc kết nối lại phải chạy lại):
+
+  ```sql
+  SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');
+  -- về giờ thật:  SET TIMESTAMP = DEFAULT;
+  ```
+
+- Muốn ứng dụng dùng giờ thật: thêm `FAKE_NOW = None` vào `app/config_local.py` rồi chạy lại `py app.py`. Khi đó `fn_TimDayGheTrong('SC2401', …)` sẽ báo *"Suất chiếu đã quá hạn để đặt vé"* — đúng ràng buộc số 2.
+
+---
+
 ## Kiểm thử phần SQL
 
-Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **không làm thay đổi dữ liệu**.
+Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **không làm thay đổi dữ liệu**. Chạy trong Workbench thì chạy dòng `SET TIMESTAMP` ở mục [Giả lập giờ khi demo](#giả-lập-giờ-khi-demo) trước.
 
 | File | Kiểm tra | Kết quả đúng |
 |---|---|---|
 | `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai**. Trong Workbench, tắt *Stop script execution on errors* để chạy hết |
 | `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | Bảng `TongTien`, `TienGiam`, `MaKhuyenMai` sau từng bước (xem [docs/trigger_tong_tien.md](docs/trigger_tong_tien.md)) |
 | Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
-| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 (các câu `fn_TimDayGheTrong` báo "quá hạn" nếu suất đã qua giờ chiếu) |
+| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong`, 5 câu `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71 và F03 · F04 · NULL · F07 · F12 |
 
 ---
 
@@ -179,12 +203,12 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 | 4 | Như mục 1 + rạp *Beta Cinemas Trần Quang Khải* | Bò sữa bay 265.000đ, Chị chị em em 3 150.000đ |
 | 5 | Lấp đầy tối thiểu `150` | Ô báo đỏ "phải từ 0 đến 100" |
 | 6 | Công suất phòng: R01, P02, ngày `02/12` → `06/12/2026` | 69,27% · 66,67% · 66,67% · 65,50% · 64,71% |
-| 7 | Tìm dãy ghế: SC2436 (06/12 08:00), 4 ghế Thường | Bắt đầu từ **F03** (F01, F02 đã bán), sơ đồ tô đỏ F03–F06 |
-| 8 | SC2434 (05/12 17:30): 2 VIP · 4 VIP · 1 Đôi | F09 · "Không còn dãy…" · F12 |
-| 9 | Suất đã qua giờ chiếu (VD SC001, SC2401) | "Suất chiếu đã quá hạn để đặt vé" |
+| 7 | Tìm dãy ghế: SC2401, 4 ghế Thường | Bắt đầu từ **F03**, sơ đồ tô đỏ F03–F06 |
+| 8 | SC2419 3 Thường · SC2402 3 VIP · SC2433 4 VIP · SC2434 1 Đôi | F04 · "Không còn dãy…" · F07 · F12 |
+| 9 | Suất SC001 (chiếu 01/12, đã qua) | "Suất chiếu đã quá hạn để đặt vé" |
 | 10 | Số ghế `11` | Ô báo đỏ "từ 1 đến 10" |
 
-> Hàm tìm dãy ghế chỉ nhận suất **còn bán vé** (chưa quá 15 phút sau giờ chiếu), nên mục 7–8 chỉ đúng trước giờ chiếu của suất đó. Qua ngày thì chọn một suất khác chưa chiếu.
+> Kết quả trên tính với giờ giả lập 02/12/2026 07:00 (nhãn ⏱ trên thanh menu). Nếu tắt giả lập, các suất đã qua giờ chiếu sẽ báo "quá hạn" — đó là đúng ràng buộc số 2.
 
 Thấy kết quả khác bảng trên: ghi lại thao tác + ảnh chụp màn hình rồi báo trong nhóm (hoặc mở *Issue* trên GitHub).
 
@@ -218,6 +242,7 @@ py app.py
 | "Không kết nối được MySQL tại localhost:3306" | MySQL chưa chạy: mở *Services* → khởi động *MySQL80* |
 | "Không đăng nhập được MySQL: sai tên đăng nhập hoặc mật khẩu" | Sửa `DB_PASSWORD` (và `DB_USER` nếu không dùng root) trong `app/config_local.py` |
 | "Không tìm thấy CSDL 'myCinemaDB'" / "Chưa có thủ tục/hàm cần gọi" | Chạy `py nap_csdl.py` |
+| "Suất chiếu đã quá hạn để đặt vé" khi chạy demo trong Workbench | Chạy dòng `SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');` trong tab đó trước |
 | `nap_csdl.py`: "Không tìm thấy chương trình mysql" | Thêm vào `config_local.py`: `MYSQL_EXE = r"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"` (sửa đúng phiên bản) |
 | `ModuleNotFoundError: No module named 'flask'` | `py -m pip install -r requirements.txt` |
 | Mở <http://127.0.0.1:5000> không được | Chưa chạy `py app.py` hoặc cửa sổ PowerShell đã đóng |

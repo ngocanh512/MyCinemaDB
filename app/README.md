@@ -34,6 +34,8 @@ rồi mở <http://127.0.0.1:5000>. Giữ cửa sổ PowerShell khi dùng, bấm
 
 `config_local.py` nằm trong `.gitignore`, nên mật khẩu của mỗi người không bị đẩy lên GitHub.
 
+Ứng dụng và `nap_csdl.py` giả lập giờ MySQL là 02/12/2026 07:00 (`FAKE_NOW` trong `config.py`) để dữ liệu minh họa luôn còn hạn; xem mục *Giả lập giờ khi demo* trong [README gốc](../README.md#giả-lập-giờ-khi-demo).
+
 ## Hướng dẫn test
 
 Xem mục **Kiểm thử ứng dụng** trong [README ở thư mục gốc](../README.md#kiểm-thử-ứng-dụng).
