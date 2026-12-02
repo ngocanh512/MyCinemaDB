@@ -48,25 +48,26 @@
     });
   }
 
-  // ---------- gợi ý giờ kết thúc theo thời lượng phim ----------
-  let gioKtTuDong = null;
-  function capNhatGoiY(tuDienGioKt) {
+  // ---------- giờ kết thúc = giờ bắt đầu + thời lượng phim (làm tròn lên 5 phút) ----------
+  function capNhatGoiY(tinhLai = true) {   // tinhLai=false: lúc mở trang, giữ giờ đã lưu
     const p = phimTheoMa[elPhim.value];
     const hintPhim = $("hint-phim"), hintGio = $("hint-gio");
     hintPhim.textContent = p
       ? `Thời lượng ${p.ThoiLuong} phút` + (p.NgayKhoiChieu ? ` · khởi chiếu ${ngayVN(ngayISO(p.NgayKhoiChieu))}` : "")
       : "";
-    if (!p || !elBd.value) { hintGio.textContent = ""; return; }
+    if (!p || !elBd.value) {
+      hintGio.textContent = "";
+      if (tinhLai && !D.khoa && elKt.value) { elKt.value = ""; elKt.dispatchEvent(new Event("change")); }
+      return;
+    }
     // làm tròn lên bội số 5 phút
-    const ketThucSomNhat = Math.ceil((phut(elBd.value) + p.ThoiLuong) / 5) * 5;
-    if (tuDienGioKt && !D.khoa && (!elKt.value || elKt.value === gioKtTuDong)) {
-      elKt.value = gioKtTuDong = hhmm(ketThucSomNhat);
+    const ketThuc = Math.ceil((phut(elBd.value) + p.ThoiLuong) / 5) * 5;
+    if (tinhLai && !D.khoa && elKt.value !== hhmm(ketThuc)) {
+      elKt.value = hhmm(ketThuc);
       elKt.dispatchEvent(new Event("change"));   // để ô giờ 24h (chung.js) hiện giá trị mới
     }
-    const khung = thoiLuongKhung();
-    hintGio.textContent = `Kết thúc sớm nhất ${hhmm(ketThucSomNhat)}` +
-      (khung !== null ? ` · khung giờ hiện tại ${khung} phút` : "") +
-      (ketThucSomNhat >= 1440 ? " (qua nửa đêm)" : "");
+    hintGio.textContent = D.khoa ? "" :
+      `Tự tính theo thời lượng phim (${p.ThoiLuong} phút)` + (ketThuc >= 1440 ? " · qua nửa đêm" : "");
   }
 
   // ---------- kiểm tra dữ liệu ----------
@@ -86,7 +87,7 @@
     if (!elPhong.value) loi.phong = "Vui lòng chọn phòng chiếu.";
     if (!elNgay.value) loi.ngay = "Vui lòng chọn ngày chiếu.";
     if (!elBd.value) loi.gio_bd = "Vui lòng nhập giờ bắt đầu.";
-    if (!elKt.value) loi.gio_kt = "Vui lòng nhập giờ kết thúc.";
+    if (!elKt.value && elBd.value && elPhim.value) loi.gio_kt = "Chưa tính được giờ kết thúc.";
 
     if (!D.khoa) {
       const p = phimTheoMa[elPhim.value];
@@ -117,9 +118,8 @@
   // ---------- gắn sự kiện ----------
   if (form) {
     elRap.addEventListener("change", () => { elPhong.dataset.chon = ""; napPhong(); datLoi("rap"); datLoi("phong"); });
-    elPhim.addEventListener("change", () => { capNhatGoiY(true); datLoi("phim"); });
-    elBd.addEventListener("change", () => { capNhatGoiY(true); datLoi("gio_bd"); });
-    elKt.addEventListener("change", () => { capNhatGoiY(false); datLoi("gio_kt"); });
+    elPhim.addEventListener("change", () => { capNhatGoiY(); datLoi("phim"); datLoi("gio_kt"); });
+    elBd.addEventListener("change", () => { capNhatGoiY(); datLoi("gio_bd"); datLoi("gio_kt"); });
     elNgay.addEventListener("change", () => datLoi("ngay"));
     form.addEventListener("submit", (e) => {
       if (!kiemTra()) {
@@ -130,7 +130,7 @@
     });
     const nutMoi = $("nut-lam-moi");
     if (nutMoi) nutMoi.addEventListener("click", () => setTimeout(() => {
-      elPhong.dataset.chon = ""; napPhong(); gioKtTuDong = null; capNhatGoiY(false);
+      elPhong.dataset.chon = ""; napPhong(); capNhatGoiY();
       document.querySelectorAll("[data-error-for]").forEach((o) => datLoi(o.dataset.errorFor));
     }, 0));
     napPhong();

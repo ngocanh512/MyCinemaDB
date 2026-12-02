@@ -156,8 +156,8 @@
           {{ o_loi('gio_bd') }}
         </div>
         <div class="field {{ 'invalid' if loi_truong.gio_kt }}">
-          <label for="gio_kt">Giờ kết thúc <span class="req">*</span></label>
-          <input type="time" id="gio_kt" value="{{ form.gio_kt }}" {% if khoa %}disabled{% else %}name="gio_kt"{% endif %}>
+          <label for="gio_kt">Giờ kết thúc</label>
+          <input type="time" id="gio_kt" value="{{ form.gio_kt }}" {% if khoa %}disabled{% else %}name="gio_kt" readonly{% endif %}>
           {% if khoa %}<input type="hidden" name="gio_kt" value="{{ form.gio_kt }}">{% endif %}
           {{ o_loi('gio_kt') }}
         </div>

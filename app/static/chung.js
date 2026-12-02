@@ -130,6 +130,8 @@
     o.placeholder = "HH:MM";
     o.maxLength = 5;
     o.disabled = goc.disabled;
+    o.readOnly = goc.readOnly;
+    if (goc.readOnly) o.tabIndex = -1;
     o.value = (goc.value || "").slice(0, 5);
     o.title = "Giờ 24h, VD 09:30 hoặc 21:45. Mũi tên lên/xuống: ±5 phút";
     if (goc.id) { o.id = goc.id + "_24h"; const nhan = document.querySelector(`label[for="${goc.id}"]`); if (nhan) nhan.htmlFor = o.id; }
@@ -166,7 +168,7 @@
       if (!goc.value) datLoi(o, "Nhập giờ dạng 24h HH:MM, VD 09:30 hoặc 21:45.");
     });
     o.addEventListener("keydown", (e) => {               // mũi tên: ±5 phút
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      if (o.readOnly || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
       e.preventDefault();
       const [h, m] = (hopLe(o.value) || "00:00").split(":").map(Number);
       let p = h * 60 + m + (e.key === "ArrowUp" ? 5 : -5);
