@@ -1,4 +1,4 @@
-// Dùng chung mọi trang.
+// Dùng chung mọi trang: ô ngày kiểu dd/mm/yyyy và ô giờ kiểu 24 giờ HH:MM.
 // Ô chọn ngày gốc của trình duyệt hiển thị theo ngôn ngữ máy (có máy là tháng/ngày/năm), dễ nhập nhầm.
 // Ở đây mỗi <input type="date"> được thay bằng ô gõ theo kiểu Việt Nam dd/mm/yyyy:
 //   - gõ số, dấu "/" tự chèn; nút lịch bên phải vẫn mở bảng chọn ngày của trình duyệt;
@@ -97,5 +97,87 @@
     if (goc.form) goc.form.addEventListener("reset", () => setTimeout(() => { o.value = isoSangVN(goc.value); ghiThu(); }, 0));
 
     ghiThu();
+  });
+})();
+
+// ---------------------------------------------------------------------------
+// Ô giờ gốc (<input type="time">) hiện SA/CH hoặc AM/PM tùy ngôn ngữ máy.
+// Thay bằng ô gõ 24 giờ HH:MM: gõ 0930 -> 09:30; mũi tên lên/xuống tăng/giảm 5 phút.
+// Ô gốc được giữ lại (ẩn) và vẫn mang name + giá trị HH:MM gửi lên máy chủ.
+(function () {
+  const pad = (n) => String(n).padStart(2, "0");
+  const hopLe = (t) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(t);
+    return m && +m[1] <= 23 && +m[2] <= 59 ? t : null;
+  };
+
+  function datLoi(o, thongBao) {
+    const field = o.closest(".field");
+    const loi = field && field.querySelector(".field-error");
+    if (loi) loi.textContent = thongBao || "";
+    if (field) field.classList.toggle("invalid", !!thongBao);
+  }
+
+  document.querySelectorAll('input[type="time"]').forEach((goc) => {
+    const boc = document.createElement("div");
+    boc.className = "time-wrap";
+    goc.parentNode.insertBefore(boc, goc);
+
+    const o = document.createElement("input");
+    o.type = "text";
+    o.inputMode = "numeric";
+    o.autocomplete = "off";
+    o.placeholder = "HH:MM";
+    o.maxLength = 5;
+    o.disabled = goc.disabled;
+    o.value = (goc.value || "").slice(0, 5);
+    o.title = "Giờ 24h, VD 09:30 hoặc 21:45. Mũi tên lên/xuống: ±5 phút";
+    if (goc.id) { o.id = goc.id + "_24h"; const nhan = document.querySelector(`label[for="${goc.id}"]`); if (nhan) nhan.htmlFor = o.id; }
+
+    goc.classList.add("date-native");
+    goc.tabIndex = -1;
+    boc.append(o, goc);
+
+    let dangGo = false;
+    const ghi = (gio) => {   // ghi giá trị vào ô gốc và báo cho code của trang
+      if (goc.value === gio) return;
+      goc.value = gio;
+      dangGo = true;
+      goc.dispatchEvent(new Event("input", { bubbles: true }));
+      goc.dispatchEvent(new Event("change", { bubbles: true }));
+      dangGo = false;
+    };
+
+    o.addEventListener("input", () => {
+      const so = o.value.replace(/\D/g, "").slice(0, 4);
+      o.value = so.length > 2 ? `${so.slice(0, 2)}:${so.slice(2)}` : so;
+      const gio = so.length === 4 ? hopLe(o.value) : null;
+      if (so.length === 4 && !gio) datLoi(o, "Giờ từ 00:00 đến 23:59.");
+      else datLoi(o, "");
+      ghi(gio || "");
+    });
+    o.addEventListener("blur", () => {
+      if (!o.value) return;
+      const so = o.value.replace(/\D/g, "");
+      if (so.length === 1 || so.length === 2) {           // gõ "9" hoặc "21" -> 09:00 / 21:00
+        const h = +so;
+        if (h <= 23) { o.value = `${pad(h)}:00`; datLoi(o, ""); ghi(o.value); return; }
+      }
+      if (!goc.value) datLoi(o, "Nhập giờ dạng 24h HH:MM, VD 09:30 hoặc 21:45.");
+    });
+    o.addEventListener("keydown", (e) => {               // mũi tên: ±5 phút
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      const [h, m] = (hopLe(o.value) || "00:00").split(":").map(Number);
+      let p = h * 60 + m + (e.key === "ArrowUp" ? 5 : -5);
+      p = ((p % 1440) + 1440) % 1440;
+      o.value = `${pad(Math.floor(p / 60))}:${pad(p % 60)}`;
+      datLoi(o, "");
+      ghi(o.value);
+    });
+
+    // code của trang tự đặt giá trị (VD tự điền giờ kết thúc) -> cập nhật ô chữ
+    goc.addEventListener("change", () => { if (!dangGo) { o.value = (goc.value || "").slice(0, 5); datLoi(o, ""); } });
+    if (goc.form) goc.form.addEventListener("reset", () => setTimeout(() => { o.value = (goc.value || "").slice(0, 5); }, 0));
   });
 })();
