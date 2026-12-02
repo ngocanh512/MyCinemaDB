@@ -1,14 +1,18 @@
 SET NAMES utf8mb4;
 USE myCinemaDB;
+SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');  -- giả lập giờ (README)
 START TRANSACTION;
 
--- Tạo ba hóa đơn, chưa thêm vé/sản phẩm
+-- Tạo ba hóa đơn, chưa thêm vé/sản phẩm.
+-- Thời gian thanh toán sau thời điểm hiện tại (02/12/2026 07:00, xem README "Giả lập giờ")
+-- nên đây là các hóa đơn đang giữ ghế, CHƯA thanh toán: theo ràng buộc 4 và 14, vé trong
+-- hóa đơn chưa thanh toán mới được đổi ghế (bước 2) hoặc trả ghế (bước 3).
 INSERT INTO HOA_DON
     (MaHoaDon, ThoiGian, PhuongThucThanhToan, MaNhanVien, MaKhachHang)
 VALUES
     ('HD900', '2026-12-05 11:00:00', 'Ví điện tử', NULL, 'KH003'),
     ('HD901', '2026-12-05 11:00:00', 'Ví điện tử', NULL, 'KH001'),
-    ('HD902', '2026-11-28 09:15:00', 'Thẻ ngân hàng', NULL, 'KH002');
+    ('HD902', '2026-12-04 20:00:00', 'Thẻ ngân hàng', NULL, 'KH002');
 
 -- 1. THÊM VÉ
 INSERT INTO VE
@@ -19,8 +23,8 @@ VALUES
      'IMAX', 'VIP', 'SC007', 'R01', 'P01', 'A02', 'HD900'),
     ('VE901', 85000, 'Trực tuyến', '2026-12-05 11:00:00',
      '2D', 'VIP', 'SC006', 'R01', 'P01', 'A02', 'HD901'),
-    ('VE902', 85000, 'Trực tuyến', '2026-11-28 09:15:00',
-     '2D', 'VIP', 'SC001', 'R01', 'P01', 'A02', 'HD902');
+    ('VE902', 85000, 'Trực tuyến', '2026-12-04 20:00:00',
+     '2D', 'VIP', 'SC2430', 'R01', 'P02', 'F09', 'HD902');
 
 SELECT '1.THEMVE' AS Buoc, MaHoaDon, MaKhuyenMai,
        TongTien + TienGiam AS TongTruocGiam, TienGiam, TongTien
