@@ -101,48 +101,42 @@ HD003, HD005, HD006, HD007 có vé online nên `MaNhanVien = NULL`.
 
 ### 2. test_trigger.sql
 
+File chạy trong `START TRANSACTION … ROLLBACK` nên không làm thay đổi dữ liệu. Đầu file có `SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00')` (giả lập giờ, xem README).
+
 #### Hóa đơn chuẩn bị
 
-| Hóa đơn | Khách hàng | HSSV | Thanh toán | MaNhanVien | Tổng ban đầu |
-|---|---|---|---|---|---:|
-| HD900 | KH003 | Có | Ví điện tử | NULL | 0 |
-| HD901 | KH001 | Không | Ví điện tử | NULL | 0 |
-| HD902 | KH002 | Không | Thẻ ngân hàng | NULL | 0 |
+| Hóa đơn | Khách hàng | HSSV | Thanh toán lúc | Phương thức | MaNhanVien |
+|---|---|---|---|---|---|
+| HD900 | KH003 | Có | 05/12/2026 11:00 | Ví điện tử | NULL |
+| HD901 | KH001 | Không | 05/12/2026 11:00 | Ví điện tử | NULL |
+| HD902 | KH002 | Không | 04/12/2026 20:00 | Thẻ ngân hàng | NULL |
+
+Thời gian thanh toán đều **sau** thời điểm hiện tại (02/12/2026 07:00), tức là các hóa đơn đang giữ ghế, **chưa thanh toán**. Theo ràng buộc 4 và 14, chỉ vé của hóa đơn chưa thanh toán mới được đổi ghế hoặc trả ghế, nên bước 2 và 3 hợp lệ. Vé của hóa đơn đã thanh toán (VD HD001) sẽ bị trigger `trg_RB_VE_BU` / `trg_RB_VE_BD` chặn.
 
 Các câu INSERT hóa đơn không cung cấp `TongTien`, `TienGiam`, `MaKhuyenMai`; giá trị ban đầu lần lượt là 0, 0 và NULL.
 
-#### Vé và sản phẩm được thêm
+#### Vé được thêm (đều mua trực tuyến, đặt cùng lúc thanh toán)
 
-| Hóa đơn | Vé | Suất/ngày chiếu | Ghế | Giá vé | Sản phẩm | Giá sản phẩm |
-|---|---|---|---|---:|---|---:|
-| HD900 | VE900 | SC007, thứ Hai 07/12/2026 | R01/P01/A02, IMAX VIP | 170.000 | 1 SP001 | 78.000 |
-| HD901 | VE901 | SC006, thứ Hai 07/12/2026 | R01/P01/A02, 2D VIP | 85.000 | 1 SP005 | 38.000 |
-| HD902 | VE902 | SC001, thứ Ba 01/12/2026 | R01/P01/A02, 2D VIP | 85.000 | 1 SP003 | 58.000 |
+| Hóa đơn | Vé | Suất / ngày chiếu | Ghế | Giá vé |
+|---|---|---|---|---:|
+| HD900 | VE900 | SC007, thứ Hai 07/12/2026 | R01/P01/A02, IMAX VIP | 170.000 |
+| HD901 | VE901 | SC006, thứ Hai 07/12/2026 | R01/P01/A02, 2D VIP | 85.000 |
+| HD902 | VE902 | SC2430, thứ Bảy 05/12/2026 | R01/P02/F09, 2D VIP | 85.000 |
 
-Ba vé dùng cùng mã ghế nhưng **khác suất chiếu**, nên không bán trùng ghế trong cùng suất.
+#### Các bước, trigger chạy và kết quả
 
-#### Bước trong test, trigger chạy và kết quả
+| Bước | Thao tác | Trigger tính tiền chạy | Kết quả |
+|---|---|---|---|
+| 1. THÊM VÉ | INSERT 3 vé | `THEM_VE` (từng vé) | HD900: 170.000 − 25.500 = **144.500** (KM004 HSSV 15%) · HD901: 85.000 − 8.500 = **76.500** (KM001 thứ Hai 10%) · HD902: 85.000 − 4.250 = **80.750** (KM003 thẻ/ví 5%) |
+| 2. SỬA VÉ | VE900 đổi ghế A02 (VIP) → A03 (Đôi), giá IMAX Đôi 155.000 | `SUA_VE` | HD900: 155.000 − 23.250 = **131.750** |
+| 3. XÓA VÉ | Xóa VE902 | `XOA_VE` | HD902 không còn gì: tổng 0, tiền giảm 0, KM NULL |
+| 4. THÊM SẢN PHẨM | HD900 +1 SP001 (78.000), HD901 +1 SP005 (38.000), HD902 +1 SP003 (58.000) | `THEM_SANPHAM` | HD900: 233.000 − 34.950 = **198.050** · HD901: 123.000 − 12.300 = **110.700** · HD902: 58.000 − 2.900 = **55.100** |
+| 5. SỬA SẢN PHẨM | HD901 mua 2 SP005 | `SUA_SANPHAM` | HD901: 161.000 − 16.100 = **144.900** |
+| 6. XÓA SẢN PHẨM | HD900 bỏ SP001 | `XOA_SANPHAM` | HD900: 155.000 − 23.250 = **131.750** |
 
-| Bước trong test | Trigger chạy | Kết quả sau thao tác |
-|---|---|---|
-| 1. INSERT ba hóa đơn | Không kích hoạt sáu trigger tính tiền vì chúng gắn với VE/BAO_GOM | HD900, HD901, HD902 đều có tổng 0, tiền giảm 0, mã NULL |
-| 2. INSERT ba vé trong một câu lệnh | THEM_VE chạy cho từng vé; nếu đã tạo trigger nghiệp vụ thì BI_VE_CUNG_SUAT_CHIEU kiểm tra trước khi thêm | HD900: 170.000 − 25.500 = 144.500 (KM004); HD901: 85.000 − 8.500 = 76.500 (KM001); HD902: 85.000 − 4.250 = 80.750 (KM003) |
-| 3. INSERT ba dòng BAO_GOM trong một câu lệnh | THEM_SANPHAM chạy cho từng dòng | HD900: 248.000 − 37.200 = 210.800; HD901: 123.000 − 12.300 = 110.700; HD902: 143.000 − 7.150 = 135.850 |
-| 4. SELECT kết quả | Không có trigger chạy | Hiển thị một bảng gồm ba hóa đơn như bên dưới |
-| 5. ROLLBACK | Hoàn tác giao dịch; không kích hoạt các trigger DELETE | Bỏ toàn bộ dữ liệu demo; các hóa đơn HD001–HD007 giữ nguyên. Result Grid đã hiện vẫn có thể dùng để chụp báo cáo |
+Mỗi bước có một câu SELECT in ra `MaHoaDon, MaKhuyenMai, TongTruocGiam, TienGiam, TongTien` để chụp báo cáo. Ví dụ ở HD900 (bước 1): ba chương trình cùng thỏa là KM001 (10% = 17.000), KM003 (5% = 8.500), KM004 (15% = 25.500) → chọn KM004 vì giảm nhiều nhất (ràng buộc 27).
 
-#### Bảng kết quả cuối demo
-
-| MaHoaDon | MaKhuyenMai | TongTruocGiam | TienGiam | TongTien |
-|---|---|---:|---:|---:|
-| HD900 | KM004 | 248.000 | 37.200 | 210.800 |
-| HD901 | KM001 | 123.000 | 12.300 | 110.700 |
-| HD902 | KM003 | 143.000 | 7.150 | 135.850 |
-
-Với HD900, ba mức giảm là 24.800 (10%), 12.400 (5%) và 37.200 (15%); chọn KM004. Với HD901, chọn 12.300 thay vì 6.150. HD902 chỉ đủ điều kiện thẻ/ví.
-
-Không có lệnh CALL trong demo. INSERT chi tiết tự kích hoạt trigger, trigger gọi `TinhLaiTongTien`, và procedure cập nhật HOA_DON. SELECT chỉ đọc kết quả.
-
+Không có lệnh CALL trong demo: INSERT / UPDATE / DELETE trên VE hoặc BAO_GOM tự kích hoạt trigger, trigger gọi `TinhLaiTongTien`, thủ tục cập nhật HOA_DON.
 
 ### 3. Sáu trigger 
 

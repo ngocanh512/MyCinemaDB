@@ -209,6 +209,9 @@
     {% endif %}
   {% endif %}
 
+  {% if not d.kq and not d.thong_bao %}
+    <p class="muted" style="margin:0 0 14px">Sơ đồ ghế của suất <span class="code">{{ d.f.suat }}</span>. Nhập số ghế, chọn loại ghế rồi bấm <strong>Tìm dãy ghế</strong> để hàm <em>fn_TimDayGheTrong</em> tìm dãy ghế trống liền nhau.</p>
+  {% endif %}
   <div class="seatmap">
     <div class="screen">MÀN HÌNH</div>
     {% for hang, ds in d.so_do %}

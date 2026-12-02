@@ -78,6 +78,16 @@ def _form_tu_suat(sc):
     }
 
 
+def _ma_goi_y():
+    """Mã suất chiếu kế tiếp còn trống theo mẫu SC + số (VD đang có tới SC2441 -> SC2442)."""
+    try:
+        rows = db.query("SELECT MaSuatChieu FROM SUAT_CHIEU WHERE MaSuatChieu REGEXP '^SC[0-9]+$'")
+    except db.DbError:
+        return ""
+    so = [int(r["MaSuatChieu"][2:]) for r in rows]
+    return f"SC{(max(so) + 1 if so else 1):03d}"
+
+
 def _hien_trang(form=None, che_do="them", loi=None, loi_truong=None, chon=None, status=200):
     """Vẽ lại màn hình. Khi có lỗi, giữ nguyên dữ liệu người dùng vừa nhập."""
     danh_sach, ds_loi = [], None
@@ -94,6 +104,9 @@ def _hien_trang(form=None, che_do="them", loi=None, loi_truong=None, chon=None, 
         "ve_da_ban": sum(s["SoVe"] for s in danh_sach),
         "phim": len({s["MaPhim"] for s in danh_sach}),
     }
+    if form is None:
+        form = _form_rong()
+        form["ma"] = _ma_goi_y()
     so_ve = 0
     if che_do == "sua" and form:
         so_ve = next((s["SoVe"] for s in danh_sach if s["MaSuatChieu"] == form["ma"]), 0)

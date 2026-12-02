@@ -337,6 +337,14 @@ END$$
 DELIMITER ;
 
 -- =====================================================================
+-- Cố định "thời điểm hiện tại" của phiên MySQL cho phần demo: fn_TimDayGheTrong
+-- không cho đặt vé khi suất đã qua giờ chiếu 15 phút (ràng buộc 2), dữ liệu demo
+-- là các suất 02/12 - 06/12/2026 (xem README, mục Giả lập giờ khi demo).
+-- Về giờ thật: SET TIMESTAMP = DEFAULT;  khi đó SC2401... sẽ báo "quá hạn".
+-- =====================================================================
+SET TIMESTAMP = UNIX_TIMESTAMP('2026-12-02 07:00:00');
+
+-- =====================================================================
 -- Hàm Tỷ lệ sử dụng phòng (DEMO)
 -- =====================================================================
 
@@ -359,11 +367,12 @@ SELECT 'R01' AS MaRap, 'P02' AS MaPhong, DATE '2026-12-06' AS Ngay, fn_TyLeSuDun
 -- Hàm tìm dãy ghế trống (Demo)
 -- =====================================================================
 
--- SELECT c.MaSuatChieu, fn_TimDayGheTrong(c.MaSuatChieu, c.SoGhe, c.LoaiGhe) AS MaGheDauDay, c.SoGhe, c.LoaiGhe
--- FROM (SELECT 1 AS STT, 'SC2401' AS MaSuatChieu, 4 AS SoGhe, 'Thường' AS LoaiGhe
---       UNION ALL SELECT 2, 'SC2419', 3, 'Thường'
---       UNION ALL SELECT 3, 'SC2402', 3, 'VIP'
---       UNION ALL SELECT 4, 'SC2433', 4, 'VIP'
---       UNION ALL SELECT 5, 'SC2434', 1, 'Đôi') c
--- ORDER BY c.STT;
+-- Kết quả mong đợi: F03 | F04 | NULL (không còn 3 ghế VIP liền nhau) | F07 | F12
+SELECT c.MaSuatChieu, fn_TimDayGheTrong(c.MaSuatChieu, c.SoGhe, c.LoaiGhe) AS MaGheDauDay, c.SoGhe, c.LoaiGhe
+FROM (SELECT 1 AS STT, 'SC2401' AS MaSuatChieu, 4 AS SoGhe, 'Thường' AS LoaiGhe
+      UNION ALL SELECT 2, 'SC2419', 3, 'Thường'
+      UNION ALL SELECT 3, 'SC2402', 3, 'VIP'
+      UNION ALL SELECT 4, 'SC2433', 4, 'VIP'
+      UNION ALL SELECT 5, 'SC2434', 1, 'Đôi') c
+ORDER BY c.STT;
 
