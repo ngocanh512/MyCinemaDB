@@ -24,7 +24,7 @@ VALUES
     ('VE901', 85000, 'Trực tuyến', '2026-12-05 11:00:00',
      '2D', 'VIP', 'SC006', 'R01', 'P01', 'A02', 'HD901'),
     ('VE902', 85000, 'Trực tuyến', '2026-12-04 20:00:00',
-     '2D', 'VIP', 'SC2430', 'R01', 'P02', 'F09', 'HD902');
+     '2D', 'VIP', 'SC2430', 'R01', 'P02', 'B09', 'HD902');
 
 SELECT '1.THEMVE' AS Buoc, MaHoaDon, MaKhuyenMai,
        TongTien + TienGiam AS TongTruocGiam, TienGiam, TongTien
