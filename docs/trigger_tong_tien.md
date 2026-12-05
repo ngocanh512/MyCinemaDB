@@ -121,7 +121,7 @@ Các câu INSERT hóa đơn không cung cấp `TongTien`, `TienGiam`, `MaKhuyenM
 |---|---|---|---|---:|
 | HD900 | VE900 | SC007, thứ Hai 07/12/2026 | R01/P01/A02, IMAX VIP | 170.000 |
 | HD901 | VE901 | SC006, thứ Hai 07/12/2026 | R01/P01/A02, 2D VIP | 85.000 |
-| HD902 | VE902 | SC2430, thứ Bảy 05/12/2026 | R01/P02/F09, 2D VIP | 85.000 |
+| HD902 | VE902 | SC2430, thứ Bảy 05/12/2026 | R01/P02/B09, 2D VIP | 85.000 |
 
 #### Các bước, trigger chạy và kết quả
 

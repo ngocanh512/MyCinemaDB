@@ -160,7 +160,7 @@ Các file test đều chạy trong `START TRANSACTION … ROLLBACK` nên **khôn
 | `Test_trigger_2.2.1.sql` | 10 trường hợp hợp lệ, 9 trường hợp vi phạm khoảng cách 15 phút | 9 lỗi `Các suất cùng phòng phải cách nhau ít nhất 15 phút.` — đó là các ca **cố ý sai** |
 | `test_trigger.sql` | 6 bước thêm / sửa / xóa vé và sản phẩm | 6 bảng `TongTien`, `TienGiam`, `MaKhuyenMai`, không lỗi (bước 1: HD900 144.500 · HD901 76.500 · HD902 80.750) |
 | Cuối `procedures_2_3.sql` | 5 lệnh `CALL sp_TimKiemSuatChieu`, 4 lệnh `CALL sp_ThongKeHieuQuaPhim` | Giống bảng 3.2 và 3.3 bên dưới |
-| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong` (câu `fn_TimDayGheTrong` đang để trong comment) | 69.27 · 66.67 · 66.67 · 65.50 · 64.71; bỏ comment phần tìm dãy ghế → F03 · F04 · NULL · F07 · F12 |
+| Cuối `2.4_funtion.sql` | 5 câu `fn_TyLeSuDungPhong` + câu tìm dãy ghế `fn_TimDayGheTrong` | 69.27 · 66.67 · 66.67 · 65.50 · 64.71; tìm dãy ghế → A03 · A04 · NULL · B01 · C01 |
 
 ---
 
@@ -208,8 +208,8 @@ Chạy `py nap_csdl.py` trước để có đúng dữ liệu mẫu. Ô ngày nh
 | 4 | Như mục 1 + rạp *Beta Cinemas Trần Quang Khải* | Bò sữa bay 265.000đ, Chị chị em em 3 150.000đ |
 | 5 | Lấp đầy tối thiểu `150` | Ô báo đỏ "phải từ 0 đến 100" |
 | 6 | Công suất phòng: R01, P02, ngày `02/12` → `06/12/2026` | 69,27% · 66,67% · 66,67% · 65,50% · 64,71% |
-| 7 | Tìm dãy ghế: SC2401, 4 ghế Thường | Bắt đầu từ **F03**, sơ đồ tô đỏ F03–F06 |
-| 8 | SC2419 3 Thường · SC2402 3 VIP · SC2433 4 VIP · SC2434 1 Đôi | F04 · "Không còn dãy…" · F07 · F12 |
+| 7 | Tìm dãy ghế: SC2401, 4 ghế Thường | Bắt đầu từ **A03**, sơ đồ tô đỏ A03–A06 (phòng R01-P02: hàng A Thường, B VIP, C Đôi) |
+| 8 | SC2419 3 Thường · SC2402 5 VIP · SC2433 4 VIP · SC2434 1 Đôi | A04 · "Không còn dãy…" · B01 · C01 |
 | 9 | Suất SC001 (chiếu 01/12, đã qua) | "Suất chiếu đã quá hạn để đặt vé" |
 | 10 | Số ghế `11` | Ô báo đỏ "từ 1 đến 10" |
 
